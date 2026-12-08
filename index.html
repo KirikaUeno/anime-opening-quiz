@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opening Quiz</title>
+<style>
+:root{color-scheme:dark;--bg:#14121a;--panel:#1f1c28;--line:#34304a;--ink:#f1eef8;--mute:#a39fb8;--acc:#ff5d8f;--ok:#5ee0b0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:34px;line-height:1.1;margin:0 0 4px}
+p.sub{color:var(--mute);margin:0 0 24px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+label{display:block;font-size:14px;color:var(--mute);margin:0 0 6px}
+textarea,input[type=number]{width:100%;font:16px/1.4 inherit;color:var(--ink);background:#15131c;border:1px solid var(--line);border-radius:8px;padding:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:14px}
+.checks label{display:inline-flex;gap:6px;align-items:center;margin:0 14px 6px 0;color:var(--ink)}
+button{font:600 16px inherit;color:#fff;background:var(--acc);border:0;border-radius:10px;padding:12px 20px;min-height:44px;cursor:pointer}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+#log{font-size:14px;color:var(--mute);white-space:pre-wrap;margin-top:12px}
+#log .err{color:#ff8a8a}
+#stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+#stats div{background:#15131c;border-radius:8px;padding:8px 12px;font-size:14px}
+#stats b{display:block;font-size:22px}
+#game{display:none;text-align:center}
+#round{color:var(--mute);margin-bottom:8px}
+#ring{width:min(320px,70vw);height:auto;display:block;margin:0 auto}
+#ring circle{fill:none;stroke-width:14}
+#ring .bg{stroke:var(--line)}#ring .fg{stroke:var(--acc);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
+#ring text{fill:var(--ink);font:700 64px system-ui;text-anchor:middle;dominant-baseline:central}
+#status{min-height:24px;color:var(--mute);margin:8px 0 16px}
+#reveal{display:none;margin:8px auto 16px;max-width:640px}
+#reveal video{width:100%;border-radius:12px;background:#000;aspect-ratio:16/9}
+#ansRu{font-size:30px;font-weight:700;line-height:1.15;margin:12px 0 2px}
+#ansEn,#ansSong,#ansNote{color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+#ansWho{justify-content:center;color:var(--mute);font-size:14px}
+.chip{display:flex;align-items:center;gap:8px;background:#15131c;border:1px solid var(--line);border-radius:999px;padding:4px 14px 4px 4px;font-size:15px}
+.chip img{border-radius:50%;object-fit:cover;background:var(--line);display:block}
+.chip button.av{padding:0;min-height:0;background:none;border-radius:50%;line-height:0}
+.chip button.link{padding:0 0 0 4px;min-height:0;background:none;color:var(--mute);font-weight:400;font-size:13px;text-decoration:underline}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Opening Quiz</h1>
+  <p class="sub">Guess the anime from 15 seconds of its opening. Songs come only from anime that all players have completed on Shikimori.</p>
+
+  <section id="setup">
+    <div class="panel">
+      <label for="players">Players: Shikimori nicknames or profile links, one per line</label>
+      <textarea id="players" rows="3">SanaFan
+Mpenguin</textarea>
+      <div class="grid">
+        <div><label for="k">Must be watched by at least (players)</label><input id="k" type="number" min="1" placeholder="all"></div>
+        <div><label for="nRounds">Rounds</label><input id="nRounds" type="number" min="1" max="200" value="20"></div>
+        <div><label for="clip">Clip length, s</label><input id="clip" type="number" min="3" max="60" value="15"></div>
+        <div><label for="extra">Extra silent guess time, s</label><input id="extra" type="number" min="0" max="60" value="0"></div>
+      </div>
+      <div class="grid">
+        <div class="checks"><label>Counts as watched</label>
+          <label><input type="checkbox" name="st" value="completed" checked> completed</label>
+          <label><input type="checkbox" name="st" value="rewatching"> rewatching</label>
+          <label><input type="checkbox" name="st" value="watching"> watching</label>
+        </div>
+        <div class="checks"><label>Songs</label>
+          <label><input type="checkbox" name="tt" value="OP" checked> openings</label>
+          <label><input type="checkbox" name="tt" value="ED"> endings</label>
+          <label><input type="checkbox" id="nsfw"> show videos marked NSFW</label>
+        </div>
+        <div class="checks"><label>Anime kinds</label>
+          <label><input type="checkbox" name="kd" value="tv" checked> TV</label>
+          <label><input type="checkbox" name="kd" value="movie" checked> movies</label>
+          <label><input type="checkbox" name="kd" value="other" checked> OVA/ONA/specials</label>
+        </div>
+      </div>
+      <div class="row" style="justify-content:flex-start;margin-top:14px">
+        <button id="build">Build song pool</button>
+        <button id="start" class="ghost" disabled>Start game</button>
+      </div>
+      <div id="players-row" class="chips"></div>
+      <p id="av-hint" class="hint" hidden>Click a player's picture to use your own image instead. It is saved only in this browser.</p>
+      <input type="file" id="avfile" accept="image/*" hidden>
+      <div id="stats"></div>
+      <div id="log"></div>
+    </div>
+    <p class="sub" style="font-size:13px">Music and video: <a href="https://animethemes.moe" style="color:var(--ok)">AnimeThemes.moe</a>. Lists: Shikimori API. Prototype.</p>
+  </section>
+
+  <section id="game">
+    <div id="round"></div>
+    <svg id="ring" viewBox="0 0 200 200" aria-label="Countdown">
+      <circle class="bg" cx="100" cy="100" r="86"/>
+      <circle class="fg" id="arc" cx="100" cy="100" r="86"/>
+      <text id="num" x="100" y="100">15</text>
+    </svg>
+    <div id="status"></div>
+    <div id="reveal">
+      <video id="vid" playsinline controls preload="metadata"></video>
+      <div id="ansRu"></div>
+      <div id="ansEn"></div>
+      <div id="ansSong"></div>
+      <div id="ansWho" class="chips"></div>
+      <div id="ansNote"></div>
+    </div>
+    <div class="row">
+      <button id="act">Reveal</button>
+      <button id="replay" class="ghost">Replay clip</button>
+      <button id="skip" class="ghost">Skip song</button>
+      <button id="quit" class="ghost">Back to setup</button>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+const SHIKI = 'https://shikimori.io';
+const AT_GQL = 'https://graphql.animethemes.moe/';
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rnd = n => Math.floor(Math.random() * n);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const checked = name => [...document.querySelectorAll(`input[name=${name}]:checked`)].map(x => x.value);
+
+let groups = [], rounds = [], idx = -1, phase = 'idle', timer = 0, audio = null, nextAudio = null, nicks = [], runId = 0;
+let players = []; // { nick, shiki (Shikimori avatar URL), count }
+
+// ---------- avatars ----------
+// Each player's own picture is stored in this browser only (localStorage), keyed by nickname.
+const AV_KEY = n => 'opquiz.avatar.' + n.toLowerCase();
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+};
+const avatarOf = p => store.get(AV_KEY(p.nick)) || p.shiki || '';
+const playerByNick = n => players.find(p => p.nick === n) || { nick: n, shiki: '' };
+
+function chip(p, size, editable) {
+  const d = document.createElement('div');
+  d.className = 'chip';
+  const img = document.createElement('img');
+  img.alt = '';
+  img.width = img.height = size;
+  img.src = avatarOf(p);
+  if (editable) {
+    const b = document.createElement('button');
+    b.className = 'av';
+    b.title = `Change ${p.nick}'s picture`;
+    b.append(img);
+    b.addEventListener('click', () => pickAvatar(p));
+    d.append(b);
+  } else {
+    d.append(img);
+  }
+  const s = document.createElement('span');
+  s.textContent = editable ? `${p.nick} · ${p.count}` : p.nick;
+  d.append(s);
+  if (editable && store.get(AV_KEY(p.nick))) {
+    const r = document.createElement('button');
+    r.className = 'link';
+    r.textContent = 'reset';
+    r.title = 'Use the Shikimori picture again';
+    r.addEventListener('click', () => { store.del(AV_KEY(p.nick)); renderPlayers(); });
+    d.append(r);
+  }
+  return d;
+}
+
+function renderPlayers() {
+  $('players-row').replaceChildren(...players.map(p => chip(p, 44, true)));
+  $('av-hint').hidden = players.length === 0;
+}
+
+let avTarget = null;
+function pickAvatar(p) {
+  avTarget = p;
+  $('avfile').value = '';
+  $('avfile').click();
+}
+$('avfile').addEventListener('change', async () => {
+  const f = $('avfile').files[0];
+  if (!f || !avTarget) return;
+  try {
+    // crop to a centred square and shrink to 128×128 so it fits in localStorage
+    const bmp = await createImageBitmap(f);
+    const s = Math.min(bmp.width, bmp.height), c = document.createElement('canvas');
+    c.width = c.height = 128;
+    c.getContext('2d').drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, 128, 128);
+    if (!store.set(AV_KEY(avTarget.nick), c.toDataURL('image/jpeg', 0.85))) log('This browser did not allow saving the picture.', true);
+    renderPlayers();
+  } catch (e) {
+    log('Could not read that image.', true);
+  }
+});
+
+function log(msg, err) {
+  const d = document.createElement('div');
+  if (err) d.className = 'err';
+  d.textContent = msg;
+  $('log').append(d);
+}
+
+function parseNick(line) {
+  const m = line.match(/shikimori\.[a-z]+\/([^/?#\s]+)/i);
+  return (m ? m[1] : line).trim();
+}
+
+async function fetchProfile(nick) {
+  const r = await fetch(`${SHIKI}/api/users/${encodeURIComponent(nick)}?is_nickname=1`);
+  if (r.status === 404) throw new Error(`User "${nick}" not found`);
+  if (!r.ok) throw new Error(`Shikimori error ${r.status} for "${nick}"`);
+  const u = await r.json();
+  await sleep(250);
+  return { nick: u.nickname || nick, shiki: (u.image && u.image.x160) || u.avatar || '' };
+}
+
+async function fetchList(nick, statuses) {
+  const out = [];
+  for (const st of statuses) {
+    const url = `${SHIKI}/api/users/${encodeURIComponent(nick)}/anime_rates?status=${st}&limit=5000&is_nickname=1`;
+    const r = await fetch(url);
+    if (r.status === 404) throw new Error(`User "${nick}" not found`);
+    if (r.status === 403) throw new Error(`The list of "${nick}" is private`);
+    if (!r.ok) throw new Error(`Shikimori error ${r.status} for "${nick}"`);
+    out.push(...await r.json());
+    await sleep(250); // Shikimori allows 5 requests/s
+  }
+  return out;
+}
+
+async function atQuery(ids) {
+  const q = `{ findAnimeByExternalSite(site: MAL, id: [${ids.join(',')}]) {
+    title { romaji english } resources { nodes { site externalId } }
+    animethemes { type sequence
+      song { title { romaji } performances { artist { name { main } } } }
+      animethemeentries { nsfw spoiler videos { nodes { link audio { link } } } } } } }`;
+  const r = await fetch(AT_GQL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q }) });
+  if (!r.ok) throw new Error(`AnimeThemes error ${r.status}`);
+  const j = await r.json();
+  if (j.errors) throw new Error('AnimeThemes: ' + j.errors[0].message);
+  return j.data.findAnimeByExternalSite;
+}
+
+async function franchises(ids) {
+  const map = {};
+  for (let i = 0; i < ids.length; i += 50) {
+    const q = `{ animes(ids: "${ids.slice(i, i + 50).join(',')}", limit: 50) { id franchise } }`;
+    try {
+      const r = await fetch(`${SHIKI}/api/graphql`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q }) });
+      const j = await r.json();
+      for (const a of j.data.animes) map[a.id] = a.franchise;
+    } catch (e) { /* grouping is optional */ }
+    await sleep(250);
+  }
+  return map;
+}
+
+function kindOk(kind, kinds) {
+  if (kind === 'tv') return kinds.includes('tv');
+  if (kind === 'movie') return kinds.includes('movie');
+  return kinds.includes('other');
+}
+
+async function build() {
+  $('build').disabled = true; $('start').disabled = true;
+  $('log').textContent = ''; $('stats').textContent = '';
+  players = []; renderPlayers();
+  try {
+    nicks = [...new Set($('players').value.split('\n').map(parseNick).filter(Boolean))];
+    const statuses = checked('st'), types = checked('tt'), kinds = checked('kd');
+    if (nicks.length < 1) throw new Error('Enter at least one player');
+    if (!statuses.length || !types.length || !kinds.length) throw new Error('Tick at least one box in each group');
+    let k = +$('k').value; if (!k || k > nicks.length) k = nicks.length;
+
+    const have = new Map(); // anime id -> {anime, who:Set}
+    for (const nick of nicks) {
+      log(`Loading ${nick}…`);
+      const prof = await fetchProfile(nick);
+      const rates = await fetchList(prof.nick, statuses);
+      players.push({ ...prof, count: rates.length });
+      renderPlayers();
+      for (const r of rates) {
+        const a = r.anime; if (!a) continue;
+        if (!have.has(a.id)) have.set(a.id, { anime: a, who: new Set() });
+        have.get(a.id).who.add(prof.nick);
+      }
+    }
+    const shared = [...have.values()].filter(x => x.who.size >= k && kindOk(x.anime.kind, kinds));
+    log(`${shared.length} anime watched by at least ${k} of ${nicks.length} players.`);
+    log('Looking up songs…');
+
+    const byMal = new Map(shared.map(x => [x.anime.id, x]));
+    const items = [];
+    const ids = [...byMal.keys()];
+    for (let i = 0; i < ids.length; i += 40) {
+      const res = await atQuery(ids.slice(i, i + 40));
+      for (const a of res) {
+        const malIds = a.resources.nodes.filter(n => n.site === 'MAL' && byMal.has(n.externalId)).map(n => n.externalId);
+        const themes = [];
+        for (const t of a.animethemes) {
+          if (!types.includes(t.type)) continue;
+          // prefer a version whose video is not marked NSFW; the audio is fine either way
+          const entries = [...t.animethemeentries].sort((x, y) => x.nsfw - y.nsfw);
+          for (const e of entries) {
+            const v = e.videos.nodes.find(v => v.audio && v.audio.link);
+            if (!v) continue;
+            themes.push({
+              label: t.type + (t.sequence || 1),
+              song: t.song?.title?.romaji || '',
+              artist: [...new Set((t.song?.performances || []).map(p => p.artist?.name?.main).filter(Boolean))].join(', '),
+              audio: v.audio.link, video: v.link, nsfw: e.nsfw
+            });
+            break; // one version per theme
+          }
+        }
+        if (!themes.length) continue;
+        for (const m of malIds) items.push({ ...byMal.get(m), en: a.title.english || a.title.romaji, romaji: a.title.romaji, themes });
+      }
+      $('log').lastChild.textContent = `Looking up songs… ${Math.min(i + 40, ids.length)}/${ids.length}`;
+    }
+
+    const fr = await franchises(items.map(x => x.anime.id));
+    const g = new Map();
+    for (const it of items) {
+      const key = fr[it.anime.id] || 'id' + it.anime.id;
+      if (!g.has(key)) g.set(key, []);
+      g.get(key).push(it);
+    }
+    groups = [...g.values()];
+    const nSongs = items.reduce((s, x) => s + x.themes.length, 0);
+    const stat = [['anime with songs', items.length], ['franchises', groups.length], ['songs', nSongs]];
+    $('stats').replaceChildren(...stat.map(([l, v]) => { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = v; d.append(b, l); return d; }));
+    log(`Ready. ${shared.length - items.length} shared anime have no matching song on AnimeThemes.`);
+    $('start').disabled = groups.length === 0;
+  } catch (e) {
+    log(e.message || String(e), true);
+  } finally {
+    $('build').disabled = false;
+  }
+}
+
+function makeRounds(n) {
+  const out = [];
+  let order = [];
+  while (out.length < n) {
+    if (!order.length) order = shuffle(groups.map((_, i) => i));
+    const grp = groups[order.pop()];
+    const it = grp[rnd(grp.length)];
+    out.push({ it, th: it.themes[rnd(it.themes.length)] });
+    if (out.length >= groups.length * 3) break;
+  }
+  return out;
+}
+
+// ---------- game ----------
+const arc = $('arc'), C = 2 * Math.PI * 86;
+arc.style.strokeDasharray = C;
+function drawRing(frac, label) {
+  arc.style.strokeDashoffset = C * (1 - frac);
+  $('num').textContent = label;
+}
+
+function loadAudio(url) {
+  const a = new Audio();
+  a.preload = 'auto';
+  a.src = url;
+  return a;
+}
+
+function waitEvent(el, ev, ms = 20000) {
+  return new Promise((res, rej) => {
+    const t = setTimeout(() => rej(new Error('Timed out loading audio')), ms);
+    el.addEventListener(ev, () => { clearTimeout(t); res(); }, { once: true });
+    el.addEventListener('error', () => { clearTimeout(t); rej(new Error('Audio failed to load')); }, { once: true });
+  });
+}
+
+// Timers use wall-clock timestamps with setInterval (not requestAnimationFrame),
+// so the countdown and fades stay correct even when the tab is in the background.
+function fade(a, to, ms) {
+  return new Promise(res => {
+    const from = a.volume, t0 = performance.now();
+    const id = setInterval(() => {
+      const f = Math.min(1, (performance.now() - t0) / ms);
+      a.volume = from + (to - from) * f;
+      if (f >= 1) { clearInterval(id); res(); }
+    }, 30);
+  });
+}
+
+async function playRound(replay) {
+  clearInterval(timer);
+  const r = rounds[idx];
+  const clip = Math.max(3, +$('clip').value || 15), extra = Math.max(0, +$('extra').value || 0);
+  $('round').textContent = `Round ${idx + 1} of ${rounds.length}`;
+  $('reveal').style.display = 'none';
+  $('vid').pause();
+  $('act').textContent = 'Reveal';
+  $('status').textContent = 'Loading…';
+  drawRing(1, clip);
+  phase = 'loading';
+  try {
+    if (!replay) {
+      if (audio) audio.pause();
+      audio = (nextAudio && nextAudio.src === r.th.audio) ? nextAudio : loadAudio(r.th.audio);
+      nextAudio = null;
+      if (!(audio.readyState >= 1)) await waitEvent(audio, 'loadedmetadata');
+      const d = audio.duration || 90;
+      r.start = d > clip + 8 ? 4 + Math.random() * (d - clip - 8) : Math.max(0, (d - clip) / 2);
+    }
+    audio.pause();
+    audio.currentTime = r.start;
+    audio.volume = 0;
+    await audio.play();
+    fade(audio, 1, 400);
+  } catch (e) {
+    $('status').textContent = `Could not play this song (${e.message}). Skipping…`;
+    await sleep(1500);
+    return next();
+  }
+  phase = 'playing';
+  $('status').textContent = 'Listen…';
+  // The clip part of the countdown follows the audio's own clock, so a pause for
+  // buffering doesn't eat into the 15 s. The extra silent time uses the wall clock.
+  const total = clip + extra, a = audio, run = ++runId;
+  let faded = false, clipEndAt = 0;
+  timer = setInterval(() => {
+    if (phase !== 'playing' || run !== runId) { clearInterval(timer); return; }
+    let el;
+    if (!clipEndAt) {
+      el = Math.max(0, a.currentTime - r.start);
+      if (!faded && el >= clip - 0.4) {
+        faded = true;
+        fade(a, 0, 400).then(() => { if (run === runId) { a.pause(); clipEndAt = clipEndAt || performance.now(); } });
+      }
+      if (el >= clip || a.ended) clipEndAt = performance.now();
+    }
+    if (clipEndAt) el = clip + (performance.now() - clipEndAt) / 1000;
+    const left = Math.max(0, total - el);
+    drawRing(left / total, Math.ceil(left));
+    if (clipEndAt && extra) $('status').textContent = 'Last chance to guess…';
+    if (left <= 0) {
+      clearInterval(timer);
+      phase = 'waiting';
+      $('status').textContent = 'Time! Press Reveal (Space).';
+      preloadNext();
+    }
+  }, 50);
+}
+
+function preloadNext() {
+  const n = rounds[idx + 1];
+  if (n && !nextAudio) nextAudio = loadAudio(n.th.audio);
+}
+
+function reveal() {
+  clearInterval(timer);
+  if (audio) audio.pause();
+  phase = 'revealed';
+  const { it, th, start } = rounds[idx];
+  $('ansRu').textContent = it.anime.russian || it.romaji;
+  $('ansEn').textContent = it.romaji + (it.en && it.en !== it.romaji ? ` · ${it.en}` : '');
+  $('ansSong').textContent = `${th.label}: ${th.song}${th.artist ? ' by ' + th.artist : ''}`;
+  const label = document.createElement('span');
+  label.textContent = 'Watched by';
+  $('ansWho').replaceChildren(label, ...[...it.who].map(n => chip(playerByNick(n), 28, false)));
+  $('ansNote').textContent = '';
+  $('reveal').style.display = 'block';
+  $('status').textContent = '';
+  drawRing(0, '✓');
+  const v = $('vid');
+  if (th.nsfw && !$('nsfw').checked) {
+    v.removeAttribute('src'); v.load(); v.style.display = 'none';
+    $('ansNote').textContent = 'Video hidden (marked NSFW).';
+  } else {
+    v.style.display = '';
+    v.src = th.video;
+    v.addEventListener('loadedmetadata', () => { v.currentTime = start || 0; v.play().catch(() => {}); }, { once: true });
+  }
+  $('act').textContent = idx + 1 < rounds.length ? 'Next' : 'Finish';
+  preloadNext();
+}
+
+function next() {
+  $('vid').pause();
+  idx++;
+  if (idx >= rounds.length) { quit(); log('Game over. Build again or press Start for a new set of songs.'); return; }
+  playRound(false);
+}
+
+function quit() {
+  clearInterval(timer);
+  phase = 'idle';
+  if (audio) audio.pause();
+  $('vid').pause();
+  $('game').style.display = 'none';
+  $('setup').style.display = 'block';
+}
+
+$('build').addEventListener('click', build);
+$('start').addEventListener('click', () => {
+  rounds = makeRounds(Math.max(1, +$('nRounds').value || 20));
+  idx = -1; nextAudio = null;
+  $('setup').style.display = 'none';
+  $('game').style.display = 'block';
+  next();
+});
+$('act').addEventListener('click', () => { phase === 'revealed' ? next() : reveal(); });
+$('replay').addEventListener('click', () => { if (rounds[idx]?.start != null) playRound(true); });
+$('skip').addEventListener('click', () => { if (audio) audio.pause(); next(); });
+$('quit').addEventListener('click', quit);
+document.addEventListener('keydown', e => {
+  if ($('game').style.display !== 'block' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space') { e.preventDefault(); $('act').click(); }
+});
+}
+</script>
+</body>
+</html>
