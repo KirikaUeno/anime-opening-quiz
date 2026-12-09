@@ -427,6 +427,7 @@ async function playRound(replay) {
   }
   phase = 'playing';
   $('status').textContent = 'Listen…';
+  if (!replay) prepareVideo(r); // buffer the reveal video while the clip plays
   // The clip part of the countdown follows the audio's own clock, so a pause for
   // buffering doesn't eat into the 15 s. The extra silent time uses the wall clock.
   const total = clip + extra, a = audio, run = ++runId;
@@ -455,6 +456,19 @@ async function playRound(replay) {
   }, 50);
 }
 
+// The reveal video is loaded (hidden and paused, already at the clip's start point)
+// while the countdown runs, so "Reveal" only has to show it and press play.
+let vidFor = null;
+const videoHidden = th => th.nsfw && !$('nsfw').checked;
+function prepareVideo(r) {
+  const v = $('vid');
+  vidFor = r;
+  if (videoHidden(r.th)) { v.removeAttribute('src'); v.load(); return; }
+  v.preload = 'auto';
+  v.src = r.th.video;
+  v.addEventListener('loadedmetadata', () => { if (vidFor === r) v.currentTime = r.start || 0; }, { once: true });
+}
+
 function preloadNext() {
   const n = rounds[idx + 1];
   if (n && !nextAudio) nextAudio = loadAudio(n.th.audio);
@@ -476,13 +490,17 @@ function reveal() {
   $('status').textContent = '';
   drawRing(0, '✓');
   const v = $('vid');
-  if (th.nsfw && !$('nsfw').checked) {
-    v.removeAttribute('src'); v.load(); v.style.display = 'none';
+  if (vidFor !== rounds[idx]) prepareVideo(rounds[idx]); // e.g. revealed before the clip started
+  if (videoHidden(th)) {
+    v.style.display = 'none';
     $('ansNote').textContent = 'Video hidden (marked NSFW).';
   } else {
     v.style.display = '';
-    v.src = th.video;
-    v.addEventListener('loadedmetadata', () => { v.currentTime = start || 0; v.play().catch(() => {}); }, { once: true });
+    const go = () => {
+      if (Math.abs(v.currentTime - (start || 0)) > 0.5) v.currentTime = start || 0; // after "Replay clip"
+      v.play().catch(() => {});
+    };
+    if (v.readyState >= 1) go(); else v.addEventListener('loadedmetadata', go, { once: true });
   }
   $('act').textContent = idx + 1 < rounds.length ? 'Next' : 'Finish';
   preloadNext();
