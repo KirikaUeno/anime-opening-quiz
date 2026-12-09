@@ -19,7 +19,7 @@ textarea,input[type=number],input[type=text],select{width:100%;font:16px/1.4 inh
 .checks label{display:inline-flex;gap:6px;align-items:center;margin:0 14px 6px 0;color:var(--ink)}
 button{font:600 16px inherit;color:#fff;background:var(--acc);border:0;border-radius:10px;padding:12px 20px;min-height:44px;cursor:pointer}
 button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
-button:disabled{opacity:.45;cursor:default}
+button:disabled,input:disabled{opacity:.45;cursor:default}
 button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .row.left{justify-content:flex-start;margin-top:14px}
@@ -88,26 +88,26 @@ SanaFan
 https://shikimori.io/Mpenguin"></textarea>
       <div class="grid">
         <div><label for="k">Watched by at least (players)</label><input id="k" type="number" min="1" placeholder="all"></div>
-        <div><label for="nRounds">Rounds</label><input id="nRounds" type="number" min="1" max="200" value="20"></div>
-        <div><label for="guess">Time to answer, s</label><input id="guess" type="number" min="3" max="120" value="20"></div>
-        <div><label for="clip">Music plays for, s</label><input id="clip" type="number" min="3" max="90" value="15"></div>
-        <div><label for="answers">Answers</label>
-          <select id="answers">
-            <option value="4" selected>4 options to choose from</option>
-            <option value="6">6 options to choose from</option>
-            <option value="0">No buttons (say it out loud)</option>
-          </select></div>
+        <div><label for="nRounds">Rounds</label><input id="nRounds" type="number" min="1" max="200" value="40"></div>
+        <div><label for="guess">Time to answer, s</label><input id="guess" type="number" min="3" max="120" value="40"></div>
+        <div><label for="clip">Music plays for, s</label><input id="clip" type="number" min="3" max="120" value="40"></div>
+      </div>
+      <div class="grid">
+        <div class="checks"><label>Answers</label>
+          <label><input type="checkbox" id="useOpts" checked> players choose from options</label>
+        </div>
+        <div><label for="nOpts">Number of options</label><input id="nOpts" type="number" min="2" max="8" value="6"></div>
       </div>
       <div class="grid">
         <div class="checks"><label>Counts as watched</label>
           <label><input type="checkbox" name="st" value="completed" checked> completed</label>
-          <label><input type="checkbox" name="st" value="rewatching"> rewatching</label>
-          <label><input type="checkbox" name="st" value="watching"> watching</label>
+          <label><input type="checkbox" name="st" value="rewatching" checked> rewatching</label>
+          <label><input type="checkbox" name="st" value="watching" checked> watching</label>
         </div>
         <div class="checks"><label>Songs</label>
           <label><input type="checkbox" name="tt" value="OP" checked> openings</label>
-          <label><input type="checkbox" name="tt" value="ED"> endings</label>
-          <label><input type="checkbox" id="nsfw"> show videos marked NSFW</label>
+          <label><input type="checkbox" name="tt" value="ED" checked> endings</label>
+          <label><input type="checkbox" id="nsfw" checked> show videos marked NSFW</label>
         </div>
         <div class="checks"><label>Anime kinds</label>
           <label><input type="checkbox" name="kd" value="tv" checked> TV</label>
@@ -150,11 +150,12 @@ https://shikimori.io/Mpenguin"></textarea>
       <div id="joinForm">
         <label for="myNick">Your Shikimori nickname (or any name)</label>
         <input id="myNick" type="text" autocomplete="nickname">
-        <div class="chips">
-          <div class="chip"><button class="av" id="myAvBtn" type="button" title="Choose your picture"><img id="myAv" width="44" height="44" alt=""></button><span>Click the picture to choose your own</span></div>
-        </div>
-        <div class="row left"><button id="joinBtn">Join</button></div>
       </div>
+      <div class="chips">
+        <div class="chip"><button class="av" id="myAvBtn" type="button" title="Choose your picture"><img id="myAv" width="44" height="44" alt=""></button><span>Click the picture to choose your own</span></div>
+        <button id="myAvReset" class="ghost" type="button" hidden>Reset picture</button>
+      </div>
+      <div class="row left" id="joinRow"><button id="joinBtn">Join</button></div>
       <p id="joinStatus" class="hint"></p>
       <div id="lobbyList" class="chips"></div>
     </div>
@@ -428,7 +429,7 @@ function renderPlayers() {
     if (store.get(AV_KEY(p.nick))) {
       reset = document.createElement('button');
       reset.className = 'link';
-      reset.textContent = 'reset';
+      reset.textContent = 'reset picture';
       reset.title = 'Use the Shikimori picture again';
       reset.addEventListener('click', () => { store.del(AV_KEY(p.nick)); avatarChanged(p.nick); });
     }
@@ -603,6 +604,12 @@ function ensureSelf() {
   const old = parts.get(key);
   if (old && !old.self) { $('roomMsg').textContent = `"${n}" is already used by a player in the room.`; return; }
   parts.set(key, { key, nick: pool ? pool.nick : n, avatar: avatarOf(n, pool && pool.shiki), score: 0, conn: null, answer: null, ms: null, ready: true, online: true, self: true });
+  if (!pool && !store.get(AV_KEY(n))) { // host's name is not in the song pool: look up their Shikimori picture
+    fetchProfile(n).then(p => {
+      const s = parts.get(key);
+      if (s && s.self && p.shiki) { s.avatar = p.shiki; sendLobby(); }
+    }).catch(() => { /* not a Shikimori user */ });
+  }
 }
 const lobbyList = () => [...parts.values()].map(p => ({ key: p.key, nick: p.nick, avatar: p.avatar, score: p.score, online: p.online }));
 const peopleMap = () => Object.fromEntries([...parts.values()].map(p => [p.key, { nick: p.nick, avatar: p.avatar }]));
@@ -662,13 +669,8 @@ function onPlayerMsg(conn, d) {
       while (parts.has(`${key} ${i}`)) i++;
       key = `${key} ${i}`; nick = `${nick} ${i}`;
     }
-    // accept only pictures stored as small images or Shikimori avatars
-    const ok = typeof d.avatar === 'string' && d.avatar.length < 60000 &&
-      /^(data:image\/(jpeg|png|webp);base64,|https:\/\/shikimori\.(io|one)\/)/.test(d.avatar);
-    const pool = players.find(p => p.nick.toLowerCase() === nick.toLowerCase());
-    const avatar = ok ? d.avatar : (pool ? avatarOf(pool.nick, pool.shiki) : '');
     const prev = parts.get(key);
-    parts.set(key, { key, nick, avatar, score: prev ? prev.score : 0, conn, answer: null, ms: null, ready: false, online: true, self: false });
+    parts.set(key, { key, nick, avatar: cleanAvatar(d.avatar, nick), score: prev ? prev.score : 0, conn, answer: null, ms: null, ready: false, online: true, self: false });
     room.conns.set(conn.peer, { conn, key });
     try { conn.send({ t: 'welcome', key, nick }); } catch (e) { /* ignore */ }
     sendLobby();
@@ -679,6 +681,17 @@ function onPlayerMsg(conn, d) {
   if (!p) return;
   if (d.t === 'ready' && d.i === idx) { p.ready = true; checkReady(); }
   if (d.t === 'answer' && d.i === idx) recordAnswer(p, d.choice, d.ms);
+  if (d.t === 'avatar') { p.avatar = cleanAvatar(d.avatar, p.nick); sendLobby(); }
+}
+
+// Accept only pictures sent as small images or Shikimori avatar links; otherwise use the
+// pool player's picture (if this nickname is in the song pool) or none.
+function cleanAvatar(av, nick) {
+  const ok = typeof av === 'string' && av.length < 60000 &&
+    /^(data:image\/(jpeg|png|webp);base64,|https:\/\/shikimori\.(io|one)\/)/.test(av);
+  if (ok) return av;
+  const pool = players.find(p => p.nick.toLowerCase() === nick.toLowerCase());
+  return pool ? avatarOf(pool.nick, pool.shiki) : '';
 }
 
 function onPlayerGone(conn) {
@@ -918,16 +931,19 @@ function replayClip() {
 
 function startGame() {
   if (!groups.length) return;
-  const guess = num($('guess').value, 3, 120, 20);
+  const guess = num($('guess').value, 3, 120, 40);
+  // number of answer options: at most one per franchise in the pool; fewer than 2 means no options
+  let mc = $('useOpts').checked ? Math.min(Math.round(num($('nOpts').value, 2, 8, 6)), groups.length) : 0;
+  if (mc < 2) mc = 0;
   cfg = {
     guess,
-    clip: Math.min(guess, num($('clip').value, 3, 90, 15)),
-    mc: groups.length >= 2 ? +$('answers').value : 0,
+    clip: Math.min(guess, num($('clip').value, 3, 120, 40)),
+    mc,
     remoteAudio: !!room && $('remoteAudio').checked
   };
   ensureSelf();
   for (const p of parts.values()) p.score = 0;
-  rounds = makeRounds(Math.max(1, +$('nRounds').value || 20), cfg.mc);
+  rounds = makeRounds(Math.max(1, +$('nRounds').value || 40), cfg.mc);
   idx = -1; nextAudio = null; vidFor = null;
   $('setup').style.display = 'none';
   $('game').style.display = 'block';
@@ -936,11 +952,36 @@ function startGame() {
 }
 
 // Settings are remembered in this browser between visits.
-const SAVE_IDS = ['players', 'k', 'nRounds', 'guess', 'clip', 'answers', 'hostNick'];
-function saveSettings() { for (const id of SAVE_IDS) store.set('opquiz.set.' + id, $(id).value); }
+const SAVE_IDS = ['players', 'k', 'nRounds', 'guess', 'clip', 'nOpts', 'hostNick'];   // text and number fields
+const SAVE_CHECKS = ['useOpts', 'nsfw', 'remoteAudio'];                                // single checkboxes
+const SAVE_GROUPS = ['st', 'tt', 'kd'];                                                // checkbox groups
+function saveSettings() {
+  for (const id of SAVE_IDS) store.set('opquiz.set.' + id, $(id).value);
+  for (const id of SAVE_CHECKS) store.set('opquiz.set.' + id, $(id).checked ? '1' : '0');
+  for (const g of SAVE_GROUPS) store.set('opquiz.set.' + g, checked(g).join(','));
+}
+function loadSettings() {
+  const get = k => store.get('opquiz.set.' + k);
+  const old = get('answers'); // earlier versions had one "answers" menu: 0 = no buttons, else number of options
+  if (old != null) {
+    if (old === '0') $('useOpts').checked = false; else $('nOpts').value = old;
+    store.del('opquiz.set.answers');
+  }
+  for (const id of SAVE_IDS) { const v = get(id); if (v != null) $(id).value = v; }
+  for (const id of SAVE_CHECKS) { const v = get(id); if (v != null) $(id).checked = v === '1'; }
+  for (const g of SAVE_GROUPS) {
+    const v = get(g);
+    if (v == null) continue;
+    const on = v.split(',');
+    for (const box of document.querySelectorAll(`input[name=${g}]`)) box.checked = on.includes(box.value);
+  }
+}
+function syncOptsField() { $('nOpts').disabled = !$('useOpts').checked; }
 
 function initHost() {
-  for (const id of SAVE_IDS) { const v = store.get('opquiz.set.' + id); if (v != null) $(id).value = v; }
+  loadSettings();
+  syncOptsField();
+  $('useOpts').addEventListener('change', syncOptsField);
   $('build').addEventListener('click', () => { saveSettings(); build(); });
   $('start').addEventListener('click', () => { saveSettings(); startGame(); });
   $('mkRoom').addEventListener('click', createRoom);
@@ -961,7 +1002,7 @@ function initHost() {
     if ($('game').style.display !== 'block' || ['TEXTAREA', 'INPUT', 'SELECT'].includes(e.target.tagName)) return;
     if (e.code === 'Space') { e.preventDefault(); $('act').click(); }
     const n = +e.key;
-    if (n >= 1 && n <= 6 && phase === 'playing') { const b = $('opts').children[n - 1]; if (b && !b.classList.contains('locked')) b.click(); }
+    if (n >= 1 && n <= 8 && phase === 'playing') { const b = $('opts').children[n - 1]; if (b && !b.classList.contains('locked')) b.click(); }
   });
 }
 
@@ -984,17 +1025,25 @@ function silentWav() {
   return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
 }
 
+// The player's picture: their own image if they chose one, otherwise their Shikimori picture.
+let shikiFor = '';
+const myAvatar = () => { const n = $('myNick').value.trim(); return (n && store.get(AV_KEY(n))) || shikiAv || ''; };
 async function refreshMyAvatar() {
   const n = $('myNick').value.trim();
   const own = n && store.get(AV_KEY(n));
-  shikiAv = '';
-  if (own) { $('myAv').src = own; return; }
-  $('myAv').removeAttribute('src');
-  if (!n) return;
-  try {
-    const p = await fetchProfile(n);
-    if ($('myNick').value.trim() === n) { shikiAv = p.shiki; if (shikiAv) $('myAv').src = shikiAv; }
-  } catch (e) { /* not a Shikimori user: no picture unless they choose one */ }
+  $('myAvReset').hidden = !own;
+  if (own) $('myAv').src = own; else $('myAv').removeAttribute('src');
+  if (n !== shikiFor) { // look up the Shikimori picture once per nickname
+    shikiFor = n;
+    shikiAv = '';
+    if (n) {
+      try { const p = await fetchProfile(n); if (shikiFor === n) shikiAv = p.shiki; }
+      catch (e) { /* not a Shikimori user: no picture unless they choose one */ }
+    }
+  }
+  if (!own && shikiAv && $('myNick').value.trim() === n) $('myAv').src = shikiAv;
+  // already in a room: tell the host, so everyone sees the new picture
+  if (me && pConn && pConn.open) { try { pConn.send({ t: 'avatar', avatar: myAvatar() }); } catch (e) { /* ignore */ } }
 }
 
 function renderLobby() {
@@ -1029,7 +1078,7 @@ async function join(code) {
   pConn = pPeer.connect(ROOM_PREFIX + code, { serialization: 'json', reliable: true });
   pConn.on('open', () => {
     clearTimeout(fail);
-    pConn.send({ t: 'hello', nick, avatar: store.get(AV_KEY(nick)) || shikiAv || '' });
+    pConn.send({ t: 'hello', nick, avatar: myAvatar() });
   });
   pConn.on('data', onHostMsg);
   pConn.on('close', () => {
@@ -1044,7 +1093,8 @@ function onHostMsg(d) {
   if (!d || typeof d !== 'object') return;
   if (d.t === 'welcome') {
     me = { key: d.key, nick: d.nick };
-    $('joinForm').hidden = true;
+    $('joinForm').hidden = true;   // the picture stays changeable while waiting
+    $('joinRow').hidden = true;
     joinMsg(`You're in as ${d.nick}. Waiting for the host to start…`);
   } else if (d.t === 'lobby') {
     lobby = d.players || [];
@@ -1199,14 +1249,22 @@ function initPlayer(code) {
   $('myAvBtn').addEventListener('click', () => {
     const n = $('myNick').value.trim();
     if (!n) { joinMsg('Type your nickname first.', true); return; }
-    pickImage(url => { store.set(AV_KEY(n), url); refreshMyAvatar(); });
+    pickImage(url => {
+      if (!store.set(AV_KEY(n), url)) joinMsg('This browser did not allow saving the picture.', true);
+      refreshMyAvatar();
+    });
+  });
+  $('myAvReset').addEventListener('click', () => {
+    const n = $('myNick').value.trim();
+    if (n) store.del(AV_KEY(n));
+    refreshMyAvatar();
   });
   $('joinBtn').addEventListener('click', () => join(code));
   $('myNick').addEventListener('keydown', e => { if (e.key === 'Enter') join(code); });
   document.addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') return;
     const n = +e.key;
-    if (n >= 1 && n <= 6 && pPhase === 'playing') { const b = $('opts').children[n - 1]; if (b && !b.classList.contains('locked')) b.click(); }
+    if (n >= 1 && n <= 8 && pPhase === 'playing') { const b = $('opts').children[n - 1]; if (b && !b.classList.contains('locked')) b.click(); }
   });
 }
 

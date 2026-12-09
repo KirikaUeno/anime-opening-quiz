@@ -11,7 +11,7 @@ Enter the Shikimori nicknames (or profile links) of the players. The page finds 
 1. The host enters the players' Shikimori nicknames and clicks **Build song pool**.
 2. The host clicks **Create room** and sends the room link to the players.
 3. Each player opens the link on their phone or computer, types their nickname and clicks **Join**.
-4. The host clicks **Start game**. Every round, everyone picks the anime from 4 (or 6) options. A correct answer gives 1 point. The round ends when everyone has answered or the time runs out.
+4. The host clicks **Start game**. Every round, everyone picks the anime from 6 options (you can set 2 to 8). A correct answer gives 1 point. The round ends when everyone has answered or the time runs out.
 
 The host's page runs the game, so it has to stay open. Without a room, the game runs on one screen only, and you can turn the answer buttons off and simply say the answer out loud.
 
@@ -20,10 +20,10 @@ If everyone is in one room, untick **Play the music on every player's device**: 
 ## Settings
 
 - **Watched by at least** — by default, only anime that every player has completed
-- **Rounds**, **Time to answer** (the countdown) and **Music plays for** (how long the clip is)
-- **Answers** — 4 or 6 options, or no buttons
-- Which list statuses count, openings and/or endings, TV / movies / OVA
-- Player pictures come from Shikimori; click one to use your own image (saved in that browser only)
+- **Rounds**, **Time to answer** (the countdown) and **Music plays for** (how long the clip is); 40 each by default
+- **Answers** — whether players choose from options at all, and how many options (6 by default); without options, people say the answer out loud
+- Which list statuses count, openings and/or endings, TV / movies / OVA (by default everything is on)
+- Player pictures come from Shikimori; click one to use your own image (saved in that browser only), and **Reset picture** to go back
 
 ## How it works
 

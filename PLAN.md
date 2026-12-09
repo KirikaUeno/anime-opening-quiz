@@ -61,9 +61,9 @@ Browser (static site, e.g. GitHub Pages)
 5. Group by Shikimori `franchise`, so one long franchise doesn't dominate the draw. Each round: pick a random franchise, then a random theme within it. No franchise is repeated until all have been used.
 
 **Round**
-1. Load the audio and read its duration. The clip countdown follows the audio's own clock (`currentTime − start`), so buffering after the seek doesn't eat into the 15 s.
+1. Load the audio and read its duration. The clip countdown follows the audio's own clock (`currentTime − start`), so buffering after the seek doesn't shorten the clip.
 2. Start point: uniform in `[4 s, duration − clip − 4 s]`. This avoids the silent start and the fade-out. Later option: prefer the chorus.
-3. Two settings set the timing: **time to answer** (the countdown, default 20 s) and **music plays for** (the clip, default 15 s, never longer than the countdown). The clip has 0.4 s volume fades at both ends; after it, the countdown continues in silence.
+3. Two settings set the timing: **time to answer** (the countdown, default 40 s) and **music plays for** (the clip, default 40 s, never longer than the countdown). The clip has 0.4 s volume fades at both ends; after it, the countdown continues in silence.
 4. The reveal video is loaded hidden, at the clip's start point, while the countdown runs, so the reveal starts instantly.
 5. Reveal: Russian + romaji title, OP number, song and artist, and the video from the same point.
 6. Preload the next round's audio during the reveal.
@@ -78,10 +78,10 @@ Browser (static site, e.g. GitHub Pages)
 
 ## 4. Screens
 
-1. **Setup (host):** song-pool nicknames, statuses, *k*, rounds, time to answer, clip length, answer mode, OP/ED toggles, Build button. After building: pool size and the player pictures. Settings are remembered in the browser.
+1. **Setup (host):** song-pool nicknames, statuses, *k*, rounds (default 40), time to answer, clip length, answer options on/off and their number (default 6, from 2 to 8), OP/ED toggles, Build button. After building: pool size and the player pictures. Settings are remembered in the browser.
 2. **Players (host):** host's own name, "play music on every device" switch, Create room, room link with Copy, list of joined players.
-3. **Join (player):** opened from the room link; nickname (Shikimori picture loads automatically, or choose your own), Join.
-4. **Game (both):** round counter, countdown ring, answer options, who has answered, score table. Host also has Reveal/Next, Replay, Skip, Back. Keys: Space = reveal/next, 1–6 = pick an option.
+3. **Join (player):** opened from the room link; nickname (Shikimori picture loads automatically, or choose your own; "Reset picture" goes back to the Shikimori one), Join. The picture can still be changed after joining; the host passes it on to everyone.
+4. **Game (both):** round counter, countdown ring, answer options, who has answered, score table. Host also has Reveal/Next, Replay, Skip, Back. Keys: Space = reveal/next, 1–8 = pick an option.
 5. **Reveal (both):** title, theme, song, video; options in green/red with each player's picture on the option they picked; "Correct! +1" for the player.
 6. Still to do: a summary of all rounds with links to the AnimeThemes pages.
 
@@ -92,7 +92,7 @@ Browser (static site, e.g. GitHub Pages)
 GitHub Pages only serves files, so the players' browsers connect **directly to each other** with WebRTC, using PeerJS (`peerjs@1.5.5` from jsDelivr). PeerJS's free public server only introduces the browsers; the game data never passes through it.
 
 - **The host's browser is the game server.** It builds the pool, picks the rounds and options, collects answers and keeps the score. A room's PeerJS id is `aoq-` + a 4-letter code; the link is `…/#room-CODE`.
-- **Answer options:** the correct anime plus 3 (or 5) entries from *other* franchises in the shared pool, so every option is a show the players have seen.
+- **Answer options:** the correct anime plus *n* − 1 entries (default *n* = 6) from *other* franchises in the shared pool, so every option is a show the players have seen.
 - **Scoring:** 1 point per correct answer. A round ends when every connected player has answered, or when the countdown runs out (plus 0.8 s for answers still on their way).
 - **Audio:** in online mode each device plays the clip itself. The host sends the audio link and start point, waits (up to 8 s) until every player reports "ready", then sends "go". In same-room mode only the host plays the music.
 - **Phones:** the Join click plays a short silent sound, which lets mobile browsers play the clips later.
