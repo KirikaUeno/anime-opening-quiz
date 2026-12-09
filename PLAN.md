@@ -2,7 +2,7 @@
 
 A website for a "guess the anime by its opening" game. Players enter their Shikimori profiles (or nicknames). The site finds the anime that all of them have completed, picks random openings from those titles, and plays a 15-second audio clip from each one while a countdown runs. After each clip, it reveals the anime with a few seconds of the actual opening video.
 
-Status: draft, December 2026. A working single-file prototype is in `index.html`. It was tested with SanaFan + Mpenguin: 204 anime, 148 franchises and 268 openings in the pool; clips, countdown, reveal and video all worked.
+Status: December 2026. A working single-file version is in `index.html`, with multiplayer rooms (section 5). It was tested with SanaFan + Mpenguin: 204 anime, 148 franchises and 268 openings in the pool; clips, countdown, answer options, scoring, reveal and video all worked, with a host and a player in two browser tabs.
 
 It is published with GitHub Pages (see `README.md`). To run it locally instead, serve the folder over HTTP (opening the file directly may block the API calls):
 
@@ -63,9 +63,9 @@ Browser (static site, e.g. GitHub Pages)
 **Round**
 1. Load the audio and read its duration. The clip countdown follows the audio's own clock (`currentTime − start`), so buffering after the seek doesn't eat into the 15 s.
 2. Start point: uniform in `[4 s, duration − clip − 4 s]`. This avoids the silent start and the fade-out. Later option: prefer the chorus.
-3. Play the clip (default 15 s) with 0.4 s volume fades at both ends; the countdown runs at the same time.
-4. Optional extra guessing time after the clip (default 0 s).
-5. Reveal: Russian + romaji title, OP number, song and artist, and the video from the same point for about 6 s.
+3. Two settings set the timing: **time to answer** (the countdown, default 20 s) and **music plays for** (the clip, default 15 s, never longer than the countdown). The clip has 0.4 s volume fades at both ends; after it, the countdown continues in silence.
+4. The reveal video is loaded hidden, at the clip's start point, while the countdown runs, so the reveal starts instantly.
+5. Reveal: Russian + romaji title, OP number, song and artist, and the video from the same point.
 6. Preload the next round's audio during the reveal.
 
 **Answer granularity:** the answer is the franchise/title. For "which season?" fans, show the exact entry (e.g. "Code Geass R2, OP1") in the reveal.
@@ -78,16 +78,43 @@ Browser (static site, e.g. GitHub Pages)
 
 ## 4. Screens
 
-1. **Setup:** player fields, status checkboxes, *k* slider, rounds, clip length, OP/ED toggles, Build button. After building: pool size, number of openings, and a per-player count.
-2. **Game:** round counter, large countdown ring, Pause/Replay/Skip buttons, keyboard shortcuts (Space = reveal/next).
-3. **Reveal:** title, theme, song, video, a Next button, and "who has it" (player names).
-4. **Summary:** list of all rounds with links to the AnimeThemes pages.
-
-Scoring is not needed for v1: people playing in the same room shout the answers. Later: a "who guessed" tap per round and a score table.
+1. **Setup (host):** song-pool nicknames, statuses, *k*, rounds, time to answer, clip length, answer mode, OP/ED toggles, Build button. After building: pool size and the player pictures. Settings are remembered in the browser.
+2. **Players (host):** host's own name, "play music on every device" switch, Create room, room link with Copy, list of joined players.
+3. **Join (player):** opened from the room link; nickname (Shikimori picture loads automatically, or choose your own), Join.
+4. **Game (both):** round counter, countdown ring, answer options, who has answered, score table. Host also has Reveal/Next, Replay, Skip, Back. Keys: Space = reveal/next, 1–6 = pick an option.
+5. **Reveal (both):** title, theme, song, video; options in green/red with each player's picture on the option they picked; "Correct! +1" for the player.
+6. Still to do: a summary of all rounds with links to the AnimeThemes pages.
 
 ---
 
-## 5. Exporting a video (v2)
+## 5. Multiplayer rooms (done)
+
+GitHub Pages only serves files, so the players' browsers connect **directly to each other** with WebRTC, using PeerJS (`peerjs@1.5.5` from jsDelivr). PeerJS's free public server only introduces the browsers; the game data never passes through it.
+
+- **The host's browser is the game server.** It builds the pool, picks the rounds and options, collects answers and keeps the score. A room's PeerJS id is `aoq-` + a 4-letter code; the link is `…/#room-CODE`.
+- **Answer options:** the correct anime plus 3 (or 5) entries from *other* franchises in the shared pool, so every option is a show the players have seen.
+- **Scoring:** 1 point per correct answer. A round ends when every connected player has answered, or when the countdown runs out (plus 0.8 s for answers still on their way).
+- **Audio:** in online mode each device plays the clip itself. The host sends the audio link and start point, waits (up to 8 s) until every player reports "ready", then sends "go". In same-room mode only the host plays the music.
+- **Phones:** the Join click plays a short silent sound, which lets mobile browsers play the clips later.
+
+Messages (JSON):
+
+| From | Message | Content |
+|---|---|---|
+| player | `hello` | nickname, picture (small data URL or a Shikimori picture link) |
+| player | `ready`, `answer` | round number; option and answer time |
+| host | `welcome`, `lobby` | player's key; list of players with pictures and scores |
+| host | `round`, `go`, `lock` | options, audio/video links, start point, timing; start; time is up |
+| host | `answered`, `reveal`, `end` | who has answered; correct option, everyone's picks, title, song, scores; final scores |
+
+Limitations:
+- Some strict networks block direct browser connections. The fix is a TURN relay server (free tiers exist, e.g. Metered or Cloudflare); add its address to the `Peer` options.
+- The host's tab must stay open; if it closes, the room ends.
+- **Cheating is possible:** AnimeThemes file names contain the anime name, and the player's browser loads them. A fix would need a server that hides the file names; not worth it for games among friends.
+
+---
+
+## 6. Exporting a video (v2)
 
 For a shareable video instead of live play:
 - Cut each clip from the `.ogg` and join them with ffmpeg. Draw the countdown with `drawtext` and add a title card per round.
@@ -97,7 +124,7 @@ For a shareable video instead of live play:
 
 ---
 
-## 6. Optional second source: AnisongDB (AMQ's song library)
+## 7. Optional second source: AnisongDB (AMQ's song library)
 
 AnisongDB (`anisongdb.com`) is a searchable mirror of AnimeMusicQuiz's song library, with an API (`POST /api/mal_ids_request`, up to 500 MAL IDs per request).
 - On the shared list it covers a bit more than AnimeThemes: 228 vs 211 titles, 275 vs 268 openings. It also has the Ghibli movies and many OVAs and specials, plus insert songs.
@@ -106,20 +133,20 @@ AnisongDB (`anisongdb.com`) is a searchable mirror of AnimeMusicQuiz's song libr
 
 ---
 
-## 7. Milestones
+## 8. Milestones
 
 | # | Milestone | Done when |
 |---|---|---|
-| M1 | Prototype (`index.html`) | Two nicknames → pool → rounds play with countdown and reveal |
-| M2 | Franchise grouping ✔, player avatars ✔, settings saved in `localStorage`, shareable URL with players | Seasons no longer repeat; reload keeps settings |
+| M1 | Prototype (`index.html`) ✔ | Two nicknames → pool → rounds play with countdown and reveal |
+| M2 | Franchise grouping ✔, player avatars ✔, settings saved in `localStorage` ✔ | Seasons no longer repeat; reload keeps settings |
 | M3 | Polish: mobile layout, keyboard shortcuts, summary screen, error messages for private/missing profiles | Usable at a party from a laptop + TV |
-| M4 | Cloudflare Worker cache + GitHub Pages deploy | Works when AnimeThemes is slow; public link |
-| M5 | Scoring, ED/insert modes, AnisongDB fallback (if allowed) | — |
+| M4 | GitHub Pages deploy ✔; Cloudflare Worker cache | Public link ✔; works when AnimeThemes is slow |
+| M5 | Multiplayer rooms with answer options and scoring ✔; TURN relay; ED/insert modes; AnisongDB fallback (if allowed) | — |
 | M6 | MP4 export script | One command renders a quiz video |
 
 ---
 
-## 8. Open questions
+## 9. Open questions
 
 - Should an anime with several openings count once (random OP) or once per opening? (Prototype: once per anime, random OP.)
 - Allow MAL/AniList usernames too? (AnimeThemes and AnisongDB both accept those IDs, so it's cheap.)
@@ -128,7 +155,7 @@ AnisongDB (`anisongdb.com`) is a searchable mirror of AnimeMusicQuiz's song libr
 
 ---
 
-## 9. API cheat sheet
+## 10. API cheat sheet
 
 ```http
 # Shikimori: completed list
