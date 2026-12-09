@@ -5,32 +5,81 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Opening Quiz</title>
 <style>
-:root{color-scheme:dark;--bg:#14121a;--panel:#1f1c28;--line:#34304a;--ink:#f1eef8;--mute:#a39fb8;--acc:#ff5d8f;--ok:#5ee0b0;--bad:#ff6b6b}
+/* Dark "night arcade" look: one pink accent, mint for success, soft panels. */
+:root{color-scheme:dark;--bg:#121019;--panel:#1c1925;--panel2:#15131d;--line:#302b42;--line2:#3d3754;--ink:#f3f0fa;--mute:#a39fb8;--acc:#ff5d8f;--acc-soft:rgba(255,93,143,.16);--ok:#5ee0b0;--bad:#ff6b6b}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:860px;margin:0 auto;padding:24px 16px 64px}
-h1{font-size:34px;line-height:1.1;margin:0 0 4px}
-h2{font-size:20px;margin:0 0 6px}
-p.sub{color:var(--mute);margin:0 0 24px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+body{margin:0;background:radial-gradient(1200px 500px at 50% -200px,#2a1f3d 0,transparent 70%),var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+main{max-width:1120px;margin:0 auto;padding:28px 18px 64px}
+.brand{display:flex;align-items:center;gap:12px;margin:0 0 4px}
+.brand svg{flex:none}
+h1{font-size:32px;line-height:1.1;margin:0;letter-spacing:-.01em}
+h2{font-size:18px;margin:0 0 2px}
+p.sub{color:var(--mute);margin:0 0 22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.panel>.hint:first-of-type{margin:0 0 14px}
 label{display:block;font-size:14px;color:var(--mute);margin:0 0 6px}
-textarea,input[type=number],input[type=text],select{width:100%;font:16px/1.4 inherit;color:var(--ink);background:#15131c;border:1px solid var(--line);border-radius:8px;padding:10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:14px}
-.checks label{display:inline-flex;gap:6px;align-items:center;margin:0 14px 6px 0;color:var(--ink)}
-button{font:600 16px inherit;color:#fff;background:var(--acc);border:0;border-radius:10px;padding:12px 20px;min-height:44px;cursor:pointer}
-button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
-button:disabled,input:disabled{opacity:.45;cursor:default}
-button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+textarea,input[type=text]{display:block;width:100%;max-width:100%;font:inherit;font-size:16px;line-height:1.45;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;transition:border-color .15s}
+textarea{resize:vertical;min-height:84px;max-height:320px}
+textarea:hover,input[type=text]:hover{border-color:var(--line2)}
+textarea::placeholder,input::placeholder{color:#6f6886}
+button{font:inherit;font-size:16px;font-weight:600;color:#fff;background:var(--acc);border:0;border-radius:10px;padding:11px 20px;min-height:44px;cursor:pointer;transition:filter .15s,transform .05s}
+button:hover:not(:disabled){filter:brightness(1.08)}
+button:active:not(:disabled){transform:translateY(1px)}
+button.ghost{background:transparent;border:1px solid var(--line2);color:var(--ink)}
+button.ghost:hover:not(:disabled){background:var(--panel2);filter:none}
+button.big{width:100%;font-size:18px;min-height:52px}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
-.row.left{justify-content:flex-start;margin-top:14px}
+.row.left{justify-content:flex-start;margin-top:16px}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
-#log{font-size:14px;color:var(--mute);white-space:pre-wrap;margin-top:12px}
+#log{font-size:13px;color:var(--mute);margin-top:10px;line-height:1.6}
 #log .err,.err{color:#ff8a8a}
-#stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-#stats div{background:#15131c;border-radius:8px;padding:8px 12px;font-size:14px}
-#stats b{display:block;font-size:22px}
-.link-row{display:flex;gap:8px;margin-top:10px}
+#stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+#stats div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:13px;color:var(--mute)}
+#stats b{display:block;font-size:24px;color:var(--ink);font-variant-numeric:tabular-nums}
+.link-row{display:flex;gap:8px;margin-top:12px}
 .link-row input{flex:1}
+/* setup layout: song pool on the left, game + room on the right */
+.setup-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.setup-grid{grid-template-columns:minmax(0,1fr)}}
+.group{margin-top:18px}
+.glabel{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:0 0 8px;letter-spacing:.01em}
+/* toggle pills (checkbox groups) */
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill,.seg label,.switch{margin:0;color:var(--ink);font-size:14px}
+.pill input,.seg input,.switch input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.pill span{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;border:1px solid var(--line2);background:var(--panel2);color:var(--mute);cursor:pointer;user-select:none;transition:background .15s,border-color .15s,color .15s}
+.pill span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--line2);transition:background .15s}
+.pill:hover span{border-color:#5a5278}
+.pill input:checked+span{background:var(--acc-soft);border-color:var(--acc);color:var(--ink)}
+.pill input:checked+span::before{background:var(--acc)}
+.pill input:focus-visible+span,.seg input:focus-visible+span{outline:2px solid var(--ok);outline-offset:2px}
+/* segmented control (radio groups) */
+.seg{display:inline-flex;flex-wrap:wrap;gap:3px;padding:3px;background:var(--panel2);border:1px solid var(--line);border-radius:12px}
+.seg span{display:block;min-width:40px;padding:7px 12px;border-radius:9px;text-align:center;color:var(--mute);cursor:pointer;user-select:none;font-variant-numeric:tabular-nums;transition:background .15s,color .15s}
+.seg label:hover span{color:var(--ink)}
+.seg input:checked+span{background:var(--acc);color:#fff;font-weight:600}
+.seg.disabled{opacity:.4;pointer-events:none}
+/* switch (single checkbox) */
+.switch{display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none}
+.switch .track{position:relative;flex:none;width:42px;height:24px;border-radius:12px;background:var(--line2);transition:background .15s}
+.switch .track::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .15s}
+.switch input:checked+.track{background:var(--acc)}
+.switch input:checked+.track::after{transform:translateX(18px)}
+.switch input:focus-visible+.track{outline:2px solid var(--ok);outline-offset:2px}
+.switch small{display:block;color:var(--mute);font-size:13px}
+/* sliders */
+.field+.field{margin-top:16px}
+.ftop{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.ftop label{margin:0;font-size:14px;color:var(--ink)}
+.ftop output{font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:1px 10px;font-size:14px}
+input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:6px;margin:8px 0;border-radius:3px;background:linear-gradient(var(--acc),var(--acc)) 0 0/var(--p,50%) 100% no-repeat,var(--line2);cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:4px solid var(--acc);box-shadow:0 1px 4px rgba(0,0,0,.5)}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:4px solid var(--acc);box-shadow:0 1px 4px rgba(0,0,0,.5)}
+input[type=range]::-moz-range-track{background:transparent}
+.foot{font-size:13px;color:var(--mute);margin-top:8px}
+.foot a{color:var(--ok)}
 /* player chips */
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
 .chips.center{justify-content:center}
@@ -41,7 +90,8 @@ button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-vis
 .chip button.av{padding:0;min-height:0;background:none;border-radius:50%;line-height:0}
 .chip button.link{padding:0 0 0 4px;min-height:0;background:none;color:var(--mute);font-weight:400;font-size:13px;text-decoration:underline}
 /* game */
-#game{display:none;text-align:center}
+#game{display:none;text-align:center;max-width:860px;margin:0 auto}
+#join{max-width:640px}
 #round{color:var(--mute);margin-bottom:8px}
 #ring{width:min(260px,60vw);height:auto;display:block;margin:0 auto}
 #ring.small{width:96px}
@@ -75,72 +125,122 @@ body:not(.is-player) .player-only{display:none!important}
 </head>
 <body>
 <main>
-  <h1>Opening Quiz</h1>
-  <p class="sub host-only">Guess the anime from a short clip of its opening. Songs come only from anime that the players have completed on Shikimori.</p>
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+      <rect width="34" height="34" rx="10" fill="#ff5d8f"/>
+      <rect x="8" y="13" width="3.5" height="8" rx="1.75" fill="#fff"/>
+      <rect x="13.5" y="9" width="3.5" height="16" rx="1.75" fill="#fff"/>
+      <rect x="19" y="11" width="3.5" height="12" rx="1.75" fill="#fff"/>
+      <rect x="24.5" y="14.5" width="3.5" height="5" rx="1.75" fill="#fff"/>
+    </svg>
+    <h1>Opening Quiz</h1>
+  </div>
+  <p class="sub host-only">Guess the anime from a short clip of its opening. Songs come only from anime that the players have watched on Shikimori.</p>
   <p class="sub player-only">Guess the anime from a short clip of its opening.</p>
 
   <!-- ===== host: setup ===== -->
   <section id="setup" class="host-only">
-    <div class="panel">
-      <label for="players">Song pool: Shikimori nicknames or profile links, one per line</label>
-      <textarea id="players" rows="3" placeholder="for example:
+    <div class="setup-grid">
+      <div class="panel">
+        <h2>Song pool</h2>
+        <p class="hint">Songs come from the anime on these Shikimori lists.</p>
+        <label for="players">Shikimori nicknames or profile links, one per line</label>
+        <textarea id="players" rows="3" placeholder="for example:
 SanaFan
 https://shikimori.io/Mpenguin"></textarea>
-      <div class="grid">
-        <div><label for="k">Watched by at least (players)</label><input id="k" type="number" min="1" placeholder="all"></div>
-        <div><label for="nRounds">Rounds</label><input id="nRounds" type="number" min="1" max="200" value="40"></div>
-        <div><label for="guess">Time to answer, s</label><input id="guess" type="number" min="3" max="120" value="40"></div>
-        <div><label for="clip">Music plays for, s</label><input id="clip" type="number" min="3" max="120" value="40"></div>
-      </div>
-      <div class="grid">
-        <div class="checks"><label>Answers</label>
-          <label><input type="checkbox" id="useOpts" checked> players choose from options</label>
-        </div>
-        <div><label for="nOpts">Number of options</label><input id="nOpts" type="number" min="2" max="8" value="6"></div>
-      </div>
-      <div class="grid">
-        <div class="checks"><label>Counts as watched</label>
-          <label><input type="checkbox" name="st" value="completed" checked> completed</label>
-          <label><input type="checkbox" name="st" value="rewatching" checked> rewatching</label>
-          <label><input type="checkbox" name="st" value="watching" checked> watching</label>
-        </div>
-        <div class="checks"><label>Songs</label>
-          <label><input type="checkbox" name="tt" value="OP" checked> openings</label>
-          <label><input type="checkbox" name="tt" value="ED" checked> endings</label>
-          <label><input type="checkbox" id="nsfw" checked> show videos marked NSFW</label>
-        </div>
-        <div class="checks"><label>Anime kinds</label>
-          <label><input type="checkbox" name="kd" value="tv" checked> TV</label>
-          <label><input type="checkbox" name="kd" value="movie" checked> movies</label>
-          <label><input type="checkbox" name="kd" value="other" checked> OVA/ONA/specials</label>
-        </div>
-      </div>
-      <div class="row left"><button id="build">Build song pool</button></div>
-      <div id="players-row" class="chips"></div>
-      <p id="av-hint" class="hint" hidden>Click a player's picture to use your own image instead. It is saved only in this browser.</p>
-      <div id="stats"></div>
-      <div id="log"></div>
-    </div>
 
-    <div class="panel" id="roomBox" hidden>
-      <h2>Players</h2>
-      <p class="hint">Create a room to let everyone answer on their own phone or computer. Without a room, the game runs on this screen only.</p>
-      <div class="grid">
-        <div><label for="hostNick">Your name in the game (empty if you only run it)</label><input id="hostNick" type="text" autocomplete="off"></div>
+        <div class="group">
+          <span class="glabel" id="kLabel">Watched by</span>
+          <div class="seg" id="kSeg" role="radiogroup" aria-labelledby="kLabel"></div>
+        </div>
+        <div class="group">
+          <span class="glabel">Counts as watched</span>
+          <div class="pills">
+            <label class="pill"><input type="checkbox" name="st" value="completed" checked><span>Completed</span></label>
+            <label class="pill"><input type="checkbox" name="st" value="rewatching" checked><span>Rewatching</span></label>
+            <label class="pill"><input type="checkbox" name="st" value="watching" checked><span>Watching</span></label>
+          </div>
+        </div>
+        <div class="group">
+          <span class="glabel">Songs</span>
+          <div class="pills">
+            <label class="pill"><input type="checkbox" name="tt" value="OP" checked><span>Openings</span></label>
+            <label class="pill"><input type="checkbox" name="tt" value="ED" checked><span>Endings</span></label>
+          </div>
+        </div>
+        <div class="group">
+          <span class="glabel">Anime</span>
+          <div class="pills">
+            <label class="pill"><input type="checkbox" name="kd" value="tv" checked><span>TV series</span></label>
+            <label class="pill"><input type="checkbox" name="kd" value="movie" checked><span>Movies</span></label>
+            <label class="pill"><input type="checkbox" name="kd" value="other" checked><span>OVA, ONA, specials</span></label>
+          </div>
+        </div>
+        <div class="row left"><button id="build">Build song pool</button></div>
+        <div id="players-row" class="chips"></div>
+        <p id="av-hint" class="hint" hidden>Click a player's picture to use your own image instead. It is saved only in this browser.</p>
+        <div id="stats"></div>
+        <div id="log"></div>
       </div>
-      <div class="checks" style="margin-top:12px">
-        <label><input type="checkbox" id="remoteAudio" checked> Play the music on every player's device (untick if everyone is in one room)</label>
+
+      <div>
+        <div class="panel">
+          <h2>Game</h2>
+          <div class="group">
+            <div class="field">
+              <div class="ftop"><label for="nRounds">Rounds</label><output id="nRoundsOut" for="nRounds"></output></div>
+              <input type="range" id="nRounds" min="5" max="100" step="5" value="40">
+            </div>
+            <div class="field">
+              <div class="ftop"><label for="guess">Time to answer</label><output id="guessOut" for="guess"></output></div>
+              <input type="range" id="guess" min="5" max="90" step="5" value="40">
+            </div>
+            <div class="field">
+              <div class="ftop"><label for="clip">Music plays for</label><output id="clipOut" for="clip"></output></div>
+              <input type="range" id="clip" min="5" max="90" step="5" value="40">
+            </div>
+          </div>
+          <div class="group">
+            <label class="switch"><input type="checkbox" id="useOpts" checked><span class="track" aria-hidden="true"></span>
+              <span>Answer options<small>Players pick the anime from a list. Off: say it out loud.</small></span></label>
+            <div class="seg" id="nOptsSeg" role="radiogroup" aria-label="Number of answer options" style="margin-top:12px">
+              <label><input type="radio" name="nOpts" value="2"><span>2</span></label>
+              <label><input type="radio" name="nOpts" value="3"><span>3</span></label>
+              <label><input type="radio" name="nOpts" value="4"><span>4</span></label>
+              <label><input type="radio" name="nOpts" value="5"><span>5</span></label>
+              <label><input type="radio" name="nOpts" value="6" checked><span>6</span></label>
+              <label><input type="radio" name="nOpts" value="7"><span>7</span></label>
+              <label><input type="radio" name="nOpts" value="8"><span>8</span></label>
+            </div>
+          </div>
+          <div class="group">
+            <label class="switch"><input type="checkbox" id="nsfw" checked><span class="track" aria-hidden="true"></span>
+              <span>Show videos marked NSFW<small>Off: the answer is shown without the video.</small></span></label>
+          </div>
+        </div>
+
+        <div class="panel" id="roomBox">
+          <h2>Players</h2>
+          <p class="hint">Create a room so everyone can answer on their own phone or computer. Without a room, the game runs on this screen only.</p>
+          <label for="hostNick">Your name in the game (empty if you only run it)</label>
+          <input id="hostNick" type="text" autocomplete="off">
+          <div class="group">
+            <label class="switch"><input type="checkbox" id="remoteAudio" checked><span class="track" aria-hidden="true"></span>
+              <span>Music on every player's device<small>Turn off if everyone is in one room: the music then plays only here.</small></span></label>
+          </div>
+          <div class="row left"><button id="mkRoom" class="ghost">Create room</button></div>
+          <div id="roomInfo" hidden>
+            <div class="link-row"><input id="roomLink" type="text" readonly aria-label="Room link"><button id="copyLink" class="ghost">Copy link</button></div>
+            <p class="hint">Send this link to the players. Keep this page open: it runs the game.</p>
+          </div>
+          <div id="roomPlayers" class="chips"></div>
+          <p id="roomMsg" class="hint"></p>
+          <div class="row left"><button id="start" class="big" disabled>Start game</button></div>
+          <p id="startHint" class="hint">Build the song pool first.</p>
+        </div>
+        <p class="foot">Music and video: <a href="https://animethemes.moe">AnimeThemes.moe</a> · Lists: Shikimori API · Rooms: PeerJS</p>
       </div>
-      <div class="row left"><button id="mkRoom" class="ghost">Create room</button></div>
-      <div id="roomInfo" hidden>
-        <div class="link-row"><input id="roomLink" type="text" readonly aria-label="Room link"><button id="copyLink" class="ghost">Copy link</button></div>
-        <p class="hint">Send this link to the players. Keep this page open: it runs the game.</p>
-      </div>
-      <div id="roomPlayers" class="chips"></div>
-      <p id="roomMsg" class="hint"></p>
-      <div class="row left"><button id="start">Start game</button></div>
     </div>
-    <p class="sub" style="font-size:13px">Music and video: <a href="https://animethemes.moe" style="color:var(--ok)">AnimeThemes.moe</a>. Lists: Shikimori API. Rooms: PeerJS.</p>
   </section>
 
   <!-- ===== player: join ===== -->
@@ -500,7 +600,7 @@ async function build() {
     const statuses = checked('st'), types = checked('tt'), kinds = checked('kd');
     if (nicks.length < 1) throw new Error('Enter at least one player');
     if (!statuses.length || !types.length || !kinds.length) throw new Error('Tick at least one box in each group');
-    let k = +$('k').value; if (!k || k > nicks.length) k = nicks.length;
+    const k = kSel === 'all' ? nicks.length : Math.min(Math.max(1, +kSel || 1), nicks.length);
 
     const have = new Map(); // anime id -> {anime, who:Set}
     for (const nick of nicks) {
@@ -516,7 +616,8 @@ async function build() {
       }
     }
     const shared = [...have.values()].filter(x => x.who.size >= k && kindOk(x.anime.kind, kinds));
-    log(`${shared.length} anime watched by at least ${k} of ${nicks.length} players.`);
+    log(k === nicks.length ? `${shared.length} anime watched by ${nicks.length === 1 ? 'this player' : nicks.length === 2 ? 'both players' : `all ${nicks.length} players`}.`
+      : `${shared.length} anime watched by at least ${k} of ${nicks.length} players.`);
     log('Looking up songs…');
 
     const byMal = new Map(shared.map(x => [x.anime.id, x]));
@@ -561,9 +662,9 @@ async function build() {
     const stat = [['anime with songs', items.length], ['franchises', groups.length], ['songs', nSongs]];
     $('stats').replaceChildren(...stat.map(([l, v]) => { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = v; d.append(b, l); return d; }));
     log(`Ready. ${shared.length - items.length} shared anime have no matching song on AnimeThemes.`);
-    $('roomBox').hidden = false;
     if (!$('hostNick').value && players[0]) { $('hostNick').value = players[0].nick; ensureSelf(); sendLobby(); }
     $('start').disabled = groups.length === 0;
+    $('startHint').hidden = groups.length > 0;
   } catch (e) {
     log(e.message || String(e), true);
   } finally {
@@ -933,7 +1034,8 @@ function startGame() {
   if (!groups.length) return;
   const guess = num($('guess').value, 3, 120, 40);
   // number of answer options: at most one per franchise in the pool; fewer than 2 means no options
-  let mc = $('useOpts').checked ? Math.min(Math.round(num($('nOpts').value, 2, 8, 6)), groups.length) : 0;
+  const picked = document.querySelector('input[name=nOpts]:checked');
+  let mc = $('useOpts').checked ? Math.min(picked ? +picked.value : 6, groups.length) : 0;
   if (mc < 2) mc = 0;
   cfg = {
     guess,
@@ -952,19 +1054,20 @@ function startGame() {
 }
 
 // Settings are remembered in this browser between visits.
-const SAVE_IDS = ['players', 'k', 'nRounds', 'guess', 'clip', 'nOpts', 'hostNick'];   // text and number fields
-const SAVE_CHECKS = ['useOpts', 'nsfw', 'remoteAudio'];                                // single checkboxes
-const SAVE_GROUPS = ['st', 'tt', 'kd'];                                                // checkbox groups
+const SAVE_IDS = ['players', 'nRounds', 'guess', 'clip', 'hostNick'];   // text fields and sliders
+const SAVE_CHECKS = ['useOpts', 'nsfw', 'remoteAudio'];                // switches
+const SAVE_GROUPS = ['st', 'tt', 'kd', 'nOpts'];                       // pill and button groups
 function saveSettings() {
   for (const id of SAVE_IDS) store.set('opquiz.set.' + id, $(id).value);
   for (const id of SAVE_CHECKS) store.set('opquiz.set.' + id, $(id).checked ? '1' : '0');
   for (const g of SAVE_GROUPS) store.set('opquiz.set.' + g, checked(g).join(','));
+  store.set('opquiz.set.k', String(kSel));
 }
 function loadSettings() {
   const get = k => store.get('opquiz.set.' + k);
   const old = get('answers'); // earlier versions had one "answers" menu: 0 = no buttons, else number of options
   if (old != null) {
-    if (old === '0') $('useOpts').checked = false; else $('nOpts').value = old;
+    if (old === '0') store.set('opquiz.set.useOpts', '0'); else store.set('opquiz.set.nOpts', old);
     store.del('opquiz.set.answers');
   }
   for (const id of SAVE_IDS) { const v = get(id); if (v != null) $(id).value = v; }
@@ -975,12 +1078,59 @@ function loadSettings() {
     const on = v.split(',');
     for (const box of document.querySelectorAll(`input[name=${g}]`)) box.checked = on.includes(box.value);
   }
+  const k = get('k');
+  kSel = !k || k === 'all' ? 'all' : (+k || 'all');
 }
-function syncOptsField() { $('nOpts').disabled = !$('useOpts').checked; }
+
+function syncOptsField() {
+  const off = !$('useOpts').checked;
+  $('nOptsSeg').classList.toggle('disabled', off);
+  for (const r of document.querySelectorAll('input[name=nOpts]')) r.disabled = off;
+}
+
+// Sliders: show the value, colour the filled part, keep "music plays for" ≤ "time to answer".
+const SLIDERS = { nRounds: '', guess: ' s', clip: ' s' };
+function syncSlider(id) {
+  const el = $(id);
+  $(id + 'Out').textContent = el.value + SLIDERS[id];
+  el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
+}
+function initSliders() {
+  for (const id of Object.keys(SLIDERS)) {
+    $(id).addEventListener('input', () => {
+      if (id === 'guess' && +$('clip').value > +$('guess').value) { $('clip').value = $('guess').value; syncSlider('clip'); }
+      if (id === 'clip' && +$('clip').value > +$('guess').value) { $('guess').value = $('clip').value; syncSlider('guess'); }
+      syncSlider(id);
+    });
+    syncSlider(id);
+  }
+}
+
+// "Watched by": one button per possible number of players, rebuilt when the list changes.
+let kSel = 'all';   // 'all' or a number of players
+function renderK() {
+  const n = Math.max(1, new Set($('players').value.split('\n').map(parseNick).filter(Boolean)).size);
+  const sel = kSel === 'all' ? n : Math.min(kSel, n);
+  const labelFor = j => j === n ? (n === 1 ? 'This player' : n === 2 ? 'Both' : `All ${n}`)
+    : j === 1 ? (n === 2 ? 'Either' : 'Any one') : `${j} of ${n}`;
+  $('kSeg').replaceChildren(...Array.from({ length: n }, (_, i) => n - i).map(j => {
+    const l = document.createElement('label');
+    const r = document.createElement('input');
+    r.type = 'radio'; r.name = 'kSel'; r.value = j; r.checked = j === sel;
+    r.addEventListener('change', () => { kSel = j === n ? 'all' : j; });
+    const sp = document.createElement('span');
+    sp.textContent = labelFor(j);
+    l.append(r, sp);
+    return l;
+  }));
+}
 
 function initHost() {
   loadSettings();
   syncOptsField();
+  initSliders();
+  renderK();
+  $('players').addEventListener('input', renderK);
   $('useOpts').addEventListener('change', syncOptsField);
   $('build').addEventListener('click', () => { saveSettings(); build(); });
   $('start').addEventListener('click', () => { saveSettings(); startGame(); });

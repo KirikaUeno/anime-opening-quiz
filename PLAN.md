@@ -78,7 +78,7 @@ Browser (static site, e.g. GitHub Pages)
 
 ## 4. Screens
 
-1. **Setup (host):** song-pool nicknames, statuses, *k*, rounds (default 40), time to answer, clip length, answer options on/off and their number (default 6, from 2 to 8), OP/ED toggles, Build button. After building: pool size and the player pictures. Settings are remembered in the browser.
+1. **Setup (host):** two columns on wide screens. *Song pool* panel: nicknames, "watched by" buttons (Both/Either, or All n / k of n / Any one), and pill toggles for list statuses, OP/ED and anime kinds, then Build. *Game* panel: sliders for rounds, time to answer and music length (music never longer than the answer time), a switch for answer options with buttons 2–8, and a switch for NSFW videos. Settings are remembered in the browser.
 2. **Players (host):** host's own name, "play music on every device" switch, Create room, room link with Copy, list of joined players.
 3. **Join (player):** opened from the room link; nickname (Shikimori picture loads automatically, or choose your own; "Reset picture" goes back to the Shikimori one), Join. The picture can still be changed after joining; the host passes it on to everyone.
 4. **Game (both):** round counter, countdown ring, answer options, who has answered, score table. Host also has Reveal/Next, Replay, Skip, Back. Keys: Space = reveal/next, 1–8 = pick an option.
