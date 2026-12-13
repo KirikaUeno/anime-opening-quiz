@@ -515,21 +515,22 @@ function toBase64(bytes) {
 }
 
 // ---------- messages between browsers ----------
-// A single WebRTC message is limited (~256 KB in Chrome), so long messages (animated pictures)
-// are cut into pieces and put back together on the other side.
-const PIECE = 60000;
+// PeerJS refuses JSON messages over ~16 KB (in bytes; it fails silently for the receiver), so
+// longer messages (pictures) are cut into pieces and put back together on the other side.
+const MAX_BYTES = 15000, PIECE = 3500;   // 3500 characters stay under the limit even at 4 bytes each
+const utf8 = new TextEncoder();
 function sendMsg(conn, msg) {
   if (!conn || !conn.open) return;
   try {
     const text = JSON.stringify(msg);
-    if (text.length <= PIECE) { conn.send(msg); return; }
+    if (utf8.encode(text).length <= MAX_BYTES) { conn.send(msg); return; }
     const id = Math.random().toString(36).slice(2), n = Math.ceil(text.length / PIECE);
     for (let i = 0; i < n; i++) conn.send({ t: 'piece', id, i, n, s: text.slice(i * PIECE, (i + 1) * PIECE) });
   } catch (e) { /* connection closing */ }
 }
 const inbox = new Map();
 function joinPieces(d) { // returns the whole message once its last piece has arrived
-  if (typeof d.id !== 'string' || !(d.n > 0) || d.n > 400) return null;
+  if (typeof d.id !== 'string' || !(d.n > 0) || d.n > 1000) return null;
   let b = inbox.get(d.id);
   if (!b) inbox.set(d.id, b = { got: 0, parts: [] });
   if (b.parts[d.i] == null) { b.parts[d.i] = String(d.s); b.got++; }
