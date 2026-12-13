@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Opening Quiz</title>
+<title>Anime Song Quiz</title>
 <style>
 /* Dark "night arcade" look: one pink accent, mint for success, soft panels. */
 :root{color-scheme:dark;--bg:#121019;--panel:#1c1925;--panel2:#15131d;--line:#302b42;--line2:#3d3754;--ink:#f3f0fa;--mute:#a39fb8;--acc:#ff5d8f;--acc-soft:rgba(255,93,143,.16);--ok:#5ee0b0;--bad:#ff6b6b}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:radial-gradient(1200px 500px at 50% -200px,#2a1f3d 0,transparent 70%),var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
 main{max-width:1120px;margin:0 auto;padding:28px 18px 64px}
-.brand{display:flex;align-items:center;gap:12px;margin:0 0 4px}
+.brand{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:0 0 4px}
 .brand svg{flex:none}
 h1{font-size:32px;line-height:1.1;margin:0;letter-spacing:-.01em}
 h2{font-size:18px;margin:0 0 2px}
@@ -79,6 +80,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;heigh
 input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:4px solid var(--acc);box-shadow:0 1px 4px rgba(0,0,0,.5)}
 input[type=range]::-moz-range-track{background:transparent}
 .foot{font-size:13px;color:var(--mute);margin-top:8px}
+/* volume */
+.vol{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 14px 3px 3px}
+.vol input[type=range]{width:120px;margin:0}
+.iconbtn{display:grid;place-items:center;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;background:transparent;color:var(--ink)}
+.iconbtn:hover:not(:disabled){background:var(--panel2);filter:none}
+.switch.disabled{opacity:.4;pointer-events:none}
 .foot a{color:var(--ok)}
 /* player chips */
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
@@ -133,10 +140,20 @@ body:not(.is-player) .player-only{display:none!important}
       <rect x="19" y="11" width="3.5" height="12" rx="1.75" fill="#fff"/>
       <rect x="24.5" y="14.5" width="3.5" height="5" rx="1.75" fill="#fff"/>
     </svg>
-    <h1>Opening Quiz</h1>
+    <h1>Anime Song Quiz</h1>
+    <div class="vol" title="Volume">
+      <button id="muteBtn" class="iconbtn" type="button" aria-label="Mute">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/>
+          <path id="volWaves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>
+          <path id="volX" d="M16 9l6 6M22 9l-6 6" hidden/>
+        </svg>
+      </button>
+      <input type="range" id="volume" min="0" max="100" step="1" value="80" aria-label="Volume">
+    </div>
   </div>
-  <p class="sub host-only">Guess the anime from a short clip of its opening. Songs come only from anime that the players have watched on Shikimori.</p>
-  <p class="sub player-only">Guess the anime from a short clip of its opening.</p>
+  <p class="sub host-only">Guess the anime from a short clip of its opening or ending. Songs come only from anime that the players have watched on Shikimori.</p>
+  <p class="sub player-only">Guess the anime from a short clip of its opening or ending.</p>
 
   <!-- ===== host: setup ===== -->
   <section id="setup" class="host-only">
@@ -212,6 +229,8 @@ https://shikimori.io/Mpenguin"></textarea>
               <label><input type="radio" name="nOpts" value="7"><span>7</span></label>
               <label><input type="radio" name="nOpts" value="8"><span>8</span></label>
             </div>
+            <label class="switch" id="simLabel" style="margin-top:14px"><input type="checkbox" id="simOpts" checked><span class="track" aria-hidden="true"></span>
+              <span>Similar options<small>Wrong options share genres with the right anime, so the mood of the song doesn't give it away.</small></span></label>
           </div>
           <div class="group">
             <label class="switch"><input type="checkbox" id="nsfw" checked><span class="track" aria-hidden="true"></span>
@@ -282,8 +301,10 @@ https://shikimori.io/Mpenguin"></textarea>
       <div id="ansNote"></div>
     </div>
     <div id="scores" class="chips center"></div>
+    <div class="row player-only" id="pnextRow" style="margin-top:16px" hidden><button id="pnext">Next</button></div>
     <div class="row host-only" style="margin-top:16px">
       <button id="act">Reveal</button>
+      <button id="force" class="ghost" hidden>Force next</button>
       <button id="replay" class="ghost">Replay clip</button>
       <button id="skip" class="ghost">Skip song</button>
       <button id="quit" class="ghost">Back to setup</button>
@@ -320,6 +341,34 @@ const store = {
 // A player's own picture is stored in this browser only, keyed by nickname.
 const AV_KEY = n => 'opquiz.avatar.' + n.toLowerCase();
 const avatarOf = (nick, fallback) => store.get(AV_KEY(nick)) || fallback || '';
+
+// ---------- volume ----------
+// One volume for everything this page plays (clips, fades, reveal video); remembered per browser.
+// (iPhones ignore page volume: there only the phone's own buttons work.)
+let vol = (() => { const v = parseFloat(store.get('opquiz.volume')); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.8; })();
+let muted = store.get('opquiz.muted') === '1';
+const effVol = () => (muted ? 0 : vol);
+function fillRange(el) { el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); }
+function applyVolume() {
+  const v = effVol();
+  $('volume').value = Math.round(vol * 100);
+  fillRange($('volume'));
+  $('volWaves').toggleAttribute('hidden', v === 0);
+  $('volX').toggleAttribute('hidden', v !== 0);
+  $('muteBtn').setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
+  for (const a of playingMedia()) if (!a.paused) a.volume = v;
+  $('vid').volume = v;
+}
+function initVolume() {
+  $('volume').addEventListener('input', () => {
+    vol = $('volume').value / 100;
+    muted = false;
+    store.set('opquiz.volume', String(vol)); store.set('opquiz.muted', '0');
+    applyVolume();
+  });
+  $('muteBtn').addEventListener('click', () => { muted = !muted; store.set('opquiz.muted', muted ? '1' : '0'); applyVolume(); });
+  applyVolume();
+}
 
 let runId = 0;   // bumps on every new round / reveal; stale timers and awaits check it
 let timer = 0;
@@ -563,7 +612,7 @@ async function atQuery(ids) {
     title { romaji english } resources { nodes { site externalId } }
     animethemes { type sequence
       song { title { romaji } performances { artist { name { main } } } }
-      animethemeentries { nsfw spoiler videos { nodes { link audio { link } } } } } } }`;
+      animethemeentries { nsfw spoiler videos { nodes { link overlap source audio { link } } } } } } }`;
   const r = await fetch(AT_GQL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q }) });
   if (!r.ok) throw new Error(`AnimeThemes error ${r.status}`);
   const j = await r.json();
@@ -571,19 +620,29 @@ async function atQuery(ids) {
   return j.data.findAnimeByExternalSite;
 }
 
-async function franchises(ids) {
+// Franchise (to group seasons) and genres/themes (for similar answer options) of each anime.
+async function animeInfo(ids) {
   const map = {};
   for (let i = 0; i < ids.length; i += 50) {
-    const q = `{ animes(ids: "${ids.slice(i, i + 50).join(',')}", limit: 50) { id franchise } }`;
+    const q = `{ animes(ids: "${ids.slice(i, i + 50).join(',')}", limit: 50) { id franchise genres { id name kind } } }`;
     try {
       const r = await fetch(`${SHIKI}/api/graphql`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q }) });
       const j = await r.json();
-      for (const a of j.data.animes) map[a.id] = a.franchise;
-    } catch (e) { /* grouping is optional */ }
+      for (const a of j.data.animes) {
+        map[a.id] = {
+          franchise: a.franchise,
+          // "Award Winning" says nothing about the mood, so it is left out
+          genres: (a.genres || []).filter(g => g.name !== 'Award Winning').map(g => ({ id: g.id, w: GENRE_WEIGHT[g.kind] || 0.5 }))
+        };
+      }
+    } catch (e) { /* grouping and similar options are optional */ }
     await sleep(250);
   }
   return map;
 }
+const GENRE_WEIGHT = { genre: 1, theme: 0.6, demographic: 0.4 };
+
+const OVERLAP_RANK = { NONE: 0, TRANS: 1 };   // OVER is missing on purpose: never used
 
 function kindOk(kind, kinds) {
   if (kind === 'tv') return kinds.includes('tv');
@@ -622,6 +681,7 @@ async function build() {
 
     const byMal = new Map(shared.map(x => [x.anime.id, x]));
     const items = [];
+    let droppedOver = 0;
     const ids = [...byMal.keys()];
     for (let i = 0; i < ids.length; i += 40) {
       const res = await atQuery(ids.slice(i, i + 40));
@@ -630,19 +690,27 @@ async function build() {
         const themes = [];
         for (const t of a.animethemes) {
           if (!types.includes(t.type)) continue;
-          // prefer a version whose video is not marked NSFW; the audio is fine either way
-          const entries = [...t.animethemeentries].sort((x, y) => x.nsfw - y.nsfw);
-          for (const e of entries) {
-            const v = e.videos.nodes.find(v => v.audio && v.audio.link);
-            if (!v) continue;
-            themes.push({
-              label: t.type + (t.sequence || 1),
-              song: t.song?.title?.romaji || '',
-              artist: [...new Set((t.song?.performances || []).map(p => p.artist?.name?.main).filter(Boolean))].join(', '),
-              audio: v.audio.link, video: v.link, nsfw: e.nsfw
-            });
-            break; // one version per theme
+          // Pick the cleanest version of the song. AnimeThemes marks each video's "overlap":
+          // NONE = clean song, TRANS = a scene fades in or out at one end, OVER = the song plays
+          // over episode scenes, dialogue included. OVER versions are never used.
+          let best = null;
+          for (const e of t.animethemeentries) {
+            for (const v of e.videos.nodes) {
+              if (!v.audio || !v.audio.link) continue;
+              const ov = OVERLAP_RANK[v.overlap || 'NONE'];
+              if (ov == null) continue;
+              const score = ov * 100 + (e.nsfw ? 10 : 0) + (v.source === 'BD' ? 0 : 1);
+              if (!best || score < best.score) best = { score, e, v };
+            }
           }
+          if (!best) { if (t.animethemeentries.some(e => e.videos.nodes.some(v => v.audio && v.audio.link))) droppedOver++; continue; }
+          themes.push({
+            label: t.type + (t.sequence || 1),
+            song: t.song?.title?.romaji || '',
+            artist: [...new Set((t.song?.performances || []).map(p => p.artist?.name?.main).filter(Boolean))].join(', '),
+            audio: best.v.audio.link, video: best.v.link, nsfw: best.e.nsfw,
+            trans: best.v.overlap === 'TRANS'   // keep the clip away from both ends of such songs
+          });
         }
         if (!themes.length) continue;
         for (const m of malIds) items.push({ ...byMal.get(m), en: a.title.english || a.title.romaji, romaji: a.title.romaji, themes });
@@ -650,10 +718,13 @@ async function build() {
       $('log').lastChild.textContent = `Looking up songs… ${Math.min(i + 40, ids.length)}/${ids.length}`;
     }
 
-    const fr = await franchises(items.map(x => x.anime.id));
+    const info = await animeInfo(items.map(x => x.anime.id));
     const g = new Map();
     for (const it of items) {
-      const key = fr[it.anime.id] || 'id' + it.anime.id;
+      const inf = info[it.anime.id] || {};
+      it.genres = inf.genres || [];
+      it.year = parseInt(it.anime.aired_on, 10) || null;
+      const key = inf.franchise || 'id' + it.anime.id;
       if (!g.has(key)) g.set(key, []);
       g.get(key).push(it);
     }
@@ -661,8 +732,12 @@ async function build() {
     const nSongs = items.reduce((s, x) => s + x.themes.length, 0);
     const stat = [['anime with songs', items.length], ['franchises', groups.length], ['songs', nSongs]];
     $('stats').replaceChildren(...stat.map(([l, v]) => { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = v; d.append(b, l); return d; }));
-    log(`Ready. ${shared.length - items.length} shared anime have no matching song on AnimeThemes.`);
-    if (!$('hostNick').value && players[0]) { $('hostNick').value = players[0].nick; ensureSelf(); sendLobby(); }
+    log(`Ready. ${shared.length - items.length} of these anime have no usable song on AnimeThemes.`);
+    if (droppedOver) log(`Left out ${droppedOver} songs that exist only in versions with episode dialogue over them.`);
+    // fill in the host's name with the first pool player, unless a player in the room already uses it
+    if (!$('hostNick').value && players[0] && !(parts.get(players[0].nick.toLowerCase()) || { self: true }).conn) {
+      $('hostNick').value = players[0].nick; ensureSelf(); sendLobby();
+    }
     $('start').disabled = groups.length === 0;
     $('startHint').hidden = groups.length > 0;
   } catch (e) {
@@ -672,8 +747,35 @@ async function build() {
   }
 }
 
-// One round per franchise until all have been used. Wrong options come from other franchises.
-function makeRounds(n, nOpts) {
+// How alike two anime are: weighted overlap of genres/themes, plus a little for the same
+// kind (TV/movie) and a close year. 0 = nothing in common.
+function similarity(a, b) {
+  let both = 0, either = 0;
+  const wb = new Map(b.genres.map(g => [g.id, g.w]));
+  for (const g of a.genres) { if (wb.has(g.id)) { both += g.w; wb.delete(g.id); } either += g.w; }
+  for (const w of wb.values()) either += w;
+  let s = either ? both / either : 0;
+  if (a.anime.kind === b.anime.kind) s += 0.1;
+  if (a.year && b.year) s += 0.1 * Math.max(0, 1 - Math.abs(a.year - b.year) / 10);
+  return s;
+}
+
+// Wrong options come from other franchises: random ones, or (cfg.sim) chosen at random among
+// the franchises most similar to the right answer, so the song's mood doesn't give it away.
+function pickWrong(it, gi, count, similar) {
+  const others = groups.map((_, i) => i).filter(i => i !== gi);
+  if (!similar) return shuffle(others).slice(0, count).map(i => groups[i][rnd(groups[i].length)]);
+  const ranked = others.map(i => {
+    let bestIt = null, best = -1;
+    for (const x of groups[i]) { const v = similarity(it, x); if (v > best) { best = v; bestIt = x; } }
+    return { x: bestIt, v: best + Math.random() * 0.05 };   // a little noise breaks ties
+  }).sort((a, b) => b.v - a.v);
+  const top = ranked.slice(0, Math.max(count + 2, Math.ceil(count * 2.5)));
+  return shuffle(top).slice(0, count).map(c => c.x);
+}
+
+// One round per franchise until all have been used.
+function makeRounds(n, nOpts, similar) {
   const out = [];
   let order = [];
   while (out.length < n) {
@@ -682,9 +784,7 @@ function makeRounds(n, nOpts) {
     const it = grp[rnd(grp.length)];
     const r = { it, th: it.themes[rnd(it.themes.length)], start: null };
     if (nOpts) {
-      const others = shuffle(groups.map((_, i) => i).filter(i => i !== gi)).slice(0, nOpts - 1)
-        .map(i => groups[i][rnd(groups[i].length)]);
-      const all = shuffle([it, ...others]);
+      const all = shuffle([it, ...pickWrong(it, gi, nOpts - 1, similar)]);
       r.opts = all.map(x => ({ ru: x.anime.russian || x.romaji, ro: x.romaji }));
       r.correct = all.indexOf(it);
     }
@@ -703,7 +803,13 @@ function ensureSelf() {
   const pool = players.find(p => p.nick.toLowerCase() === n.toLowerCase());
   const key = n.toLowerCase();
   const old = parts.get(key);
-  if (old && !old.self) { $('roomMsg').textContent = `"${n}" is already used by a player in the room.`; return; }
+  $('roomMsg').classList.remove('err');
+  if (old && !old.self) {
+    $('roomMsg').textContent = `"${n}" is already used by a player in the room, so you are not playing. Change your name above, or leave it empty if you only run the game.`;
+    $('roomMsg').classList.add('err');
+    return;
+  }
+  if ($('roomMsg').classList.contains('err')) $('roomMsg').textContent = '';
   parts.set(key, { key, nick: pool ? pool.nick : n, avatar: avatarOf(n, pool && pool.shiki), score: 0, conn: null, answer: null, ms: null, ready: true, online: true, self: true });
   if (!pool && !store.get(AV_KEY(n))) { // host's name is not in the song pool: look up their Shikimori picture
     fetchProfile(n).then(p => {
@@ -783,6 +889,7 @@ function onPlayerMsg(conn, d) {
   if (d.t === 'ready' && d.i === idx) { p.ready = true; checkReady(); }
   if (d.t === 'answer' && d.i === idx) recordAnswer(p, d.choice, d.ms);
   if (d.t === 'avatar') { p.avatar = cleanAvatar(d.avatar, p.nick); sendLobby(); }
+  if (d.t === 'next' && d.i === idx) voteNext(p);
 }
 
 // Accept only pictures sent as small images or Shikimori avatar links; otherwise use the
@@ -804,6 +911,7 @@ function onPlayerGone(conn) {
   sendLobby();
   checkReady();
   checkAllAnswered();
+  if (phase === 'revealed') updateNextUI();
 }
 
 let readyDone = null;
@@ -817,11 +925,15 @@ function waitReady(ms) {
 }
 function checkReady() {
   if (!readyDone) return;
-  if ([...parts.values()].every(p => p.self || !p.online || p.ready)) readyDone();
+  if (inRound().every(p => p.self || p.ready)) readyDone();
 }
 
+// Players who were in the room when the round started (late joiners don't block anything).
+const inRound = () => [...parts.values()].filter(p => p.online && p.inRound);
+
+// An answer can be changed until everyone has answered or the time is up.
 function recordAnswer(p, choice, ms) {
-  if (!cfg.mc || (phase !== 'playing' && phase !== 'grace') || p.answer != null) return;
+  if (!cfg.mc || (phase !== 'playing' && phase !== 'grace')) return;
   choice = +choice;
   if (!(choice >= 0 && choice < rounds[idx].opts.length)) return;
   p.answer = choice;
@@ -833,7 +945,7 @@ function recordAnswer(p, choice, ms) {
 }
 function checkAllAnswered() {
   if (phase !== 'playing' || !cfg || !cfg.mc) return;
-  const active = [...parts.values()].filter(p => p.online);
+  const active = inRound();
   if (active.length && active.every(p => p.answer != null)) timeUp();
 }
 
@@ -859,12 +971,15 @@ async function hostRound() {
   clearInterval(timer);
   const run = ++runId, r = rounds[idx];
   phase = 'loading';
-  for (const p of parts.values()) { p.answer = null; p.ms = null; p.ready = false; }
+  for (const p of parts.values()) { p.answer = null; p.ms = null; p.ready = false; p.next = false; p.inRound = p.online; }
   $('round').textContent = `Round ${idx + 1} of ${rounds.length}`;
   $('reveal').style.display = 'none';
   $('vid').pause();
   $('act').textContent = 'Reveal';
   $('act').hidden = false;
+  $('act').disabled = false;
+  $('force').hidden = true;
+  $('skip').hidden = false;
   $('status').textContent = 'Loading…';
   renderOptions(null);
   renderAnswered([]);
@@ -875,12 +990,10 @@ async function hostRound() {
     nextAudio = null;
     if (!(audio.readyState >= 1)) await waitEvent(audio, 'loadedmetadata');
     if (r.start == null) {
-      const d = audio.duration || 90;
-      r.start = d > cfg.clip + 8 ? 4 + Math.random() * (d - cfg.clip - 8) : Math.max(0, (d - cfg.clip) / 2);
+      // random start; songs whose only version has a scene at one end keep 15 s away from both ends
+      const d = audio.duration || 90, edge = r.th.trans ? 15 : 4;
+      r.start = d > cfg.clip + 2 * edge ? edge + Math.random() * (d - cfg.clip - 2 * edge) : Math.max(0, (d - cfg.clip) / 2);
     }
-    audio.pause();
-    audio.currentTime = r.start;
-    audio.volume = 0;
   } catch (e) {
     $('status').textContent = `Could not load this song (${e.message}). Skipping…`;
     await sleep(1500);
@@ -895,7 +1008,17 @@ async function hostRound() {
       video: cfg.remoteAudio && !videoHidden(r.th) ? r.th.video : null,
       start: r.start, clip: cfg.clip, guess: cfg.guess
     });
-    if (cfg.remoteAudio && room.conns.size) {
+  }
+  // Get our own copy ready at the start point while the players load theirs, so that
+  // everyone starts hearing the clip at the same moment.
+  audio.pause();
+  audio.volume = 0;
+  audio.currentTime = r.start;
+  await waitEvent(audio, 'seeked', 6000).catch(() => {});
+  if (audio.readyState < 3) await waitEvent(audio, 'canplay', 6000).catch(() => {});
+  if (run !== runId) return;
+  if (room) {
+    if (cfg.remoteAudio && inRound().some(p => !p.self)) {
       $('status').textContent = 'Waiting for the players to load the song…';
       await waitReady(8000);
       if (run !== runId) return;
@@ -904,7 +1027,7 @@ async function hostRound() {
   }
   try {
     await audio.play();
-    fade(audio, 1, 400);
+    fade(audio, effVol(), 400);
   } catch (e) {
     $('status').textContent = `Could not play this song (${e.message}). Skipping…`;
     await sleep(1500);
@@ -917,7 +1040,15 @@ async function hostRound() {
   $('status').textContent = cfg.mc ? 'Which anime is it?' : 'Listen…';
   if (cfg.mc) {
     const me = selfPart();
-    renderOptions(r.opts, { enabled: !!me, onPick: i => { if (me) { recordAnswer(me, i, performance.now() - goAt); renderOptions(r.opts, { enabled: false, mine: me.answer }); } } });
+    const onPick = i => {
+      if (!me || phase !== 'playing') return;
+      recordAnswer(me, i, performance.now() - goAt);
+      if (phase === 'playing') {
+        renderOptions(r.opts, { enabled: true, mine: me.answer, onPick });
+        $('status').textContent = 'You can change your answer until everyone has answered.';
+      }
+    };
+    renderOptions(r.opts, { enabled: !!me, onPick });
   }
   prepareVideo(r);
   startCountdown(audio, r.start, cfg, run, timeUp);
@@ -972,6 +1103,7 @@ function reveal() {
     $('ansNote').textContent = 'Video hidden (marked NSFW).';
   } else {
     v.style.display = '';
+    v.volume = effVol();
     const go = () => {
       if (Math.abs(v.currentTime - (start || 0)) > 0.5) v.currentTime = start || 0; // after "Replay clip"
       v.play().catch(() => {});
@@ -979,9 +1111,37 @@ function reveal() {
     if (v.readyState >= 1) go(); else v.addEventListener('loadedmetadata', go, { once: true });
   }
   renderScores();
-  broadcast({ t: 'reveal', i: idx, correct: cfg.mc ? r.correct : null, picks, ru: $('ansRu').textContent, ro: it.romaji, en: it.en, song, players: lobbyList() });
-  $('act').textContent = idx + 1 < rounds.length ? 'Next' : 'Finish';
+  for (const p of parts.values()) p.next = false;
+  broadcast({ t: 'reveal', i: idx, correct: cfg.mc ? r.correct : null, picks, ru: $('ansRu').textContent, ro: it.romaji, en: it.en, song, players: lobbyList(), last: idx + 1 >= rounds.length });
+  updateNextUI();
   preloadNext();
+}
+
+// ---------- next round: starts when everyone in the room has pressed Next ----------
+// Without other players, the host's Next works at once. With players in the room, the host
+// (if playing) votes like everyone else, and "Force next" moves on without waiting.
+const othersHere = () => inRound().some(p => !p.self);
+function updateNextUI() {
+  if (phase !== 'revealed') return;
+  const last = idx + 1 >= rounds.length, me = selfPart(), voting = othersHere();
+  $('skip').hidden = true;   // during the reveal "Force next" does the same
+  $('force').hidden = !voting;
+  $('force').textContent = last ? 'Force finish' : 'Force next';
+  if (!voting) { $('act').hidden = false; $('act').disabled = false; $('act').textContent = last ? 'Finish' : 'Next'; }
+  else if (me) { $('act').hidden = false; $('act').disabled = !!me.next; $('act').textContent = me.next ? 'Waiting for the others…' : (last ? 'Finish' : 'Next'); }
+  else $('act').hidden = true;
+  const ready = inRound().filter(p => p.next);
+  $('answered').replaceChildren(...(voting && ready.length ? [label('Ready for the next song'), ...ready.map(p => chip(p.avatar, p.nick, 24))] : []));
+  if (voting && inRound().every(p => p.next)) {
+    const run = runId;
+    setTimeout(() => { if (run === runId && phase === 'revealed') next(); }, 400);
+  }
+}
+function voteNext(p) {
+  if (phase !== 'revealed' || p.next) return;
+  p.next = true;
+  broadcast({ t: 'nextReady', i: idx, keys: inRound().filter(x => x.next).map(x => x.key) });
+  updateNextUI();
 }
 
 function next() {
@@ -1026,7 +1186,7 @@ function replayClip() {
   $('vid').pause();
   a.currentTime = r.start;
   a.volume = 0;
-  a.play().then(() => fade(a, 1, 300)).catch(() => {});
+  a.play().then(() => fade(a, effVol(), 300)).catch(() => {});
   setTimeout(() => { if (run === runId) fade(a, 0, 400).then(() => a.pause()); }, cfg.clip * 1000 - 400);
 }
 
@@ -1041,11 +1201,12 @@ function startGame() {
     guess,
     clip: Math.min(guess, num($('clip').value, 3, 120, 40)),
     mc,
+    sim: $('simOpts').checked,
     remoteAudio: !!room && $('remoteAudio').checked
   };
   ensureSelf();
   for (const p of parts.values()) p.score = 0;
-  rounds = makeRounds(Math.max(1, +$('nRounds').value || 40), cfg.mc);
+  rounds = makeRounds(Math.max(1, +$('nRounds').value || 40), cfg.mc, cfg.sim);
   idx = -1; nextAudio = null; vidFor = null;
   $('setup').style.display = 'none';
   $('game').style.display = 'block';
@@ -1055,7 +1216,7 @@ function startGame() {
 
 // Settings are remembered in this browser between visits.
 const SAVE_IDS = ['players', 'nRounds', 'guess', 'clip', 'hostNick'];   // text fields and sliders
-const SAVE_CHECKS = ['useOpts', 'nsfw', 'remoteAudio'];                // switches
+const SAVE_CHECKS = ['useOpts', 'simOpts', 'nsfw', 'remoteAudio'];     // switches
 const SAVE_GROUPS = ['st', 'tt', 'kd', 'nOpts'];                       // pill and button groups
 function saveSettings() {
   for (const id of SAVE_IDS) store.set('opquiz.set.' + id, $(id).value);
@@ -1085,6 +1246,7 @@ function loadSettings() {
 function syncOptsField() {
   const off = !$('useOpts').checked;
   $('nOptsSeg').classList.toggle('disabled', off);
+  $('simLabel').classList.toggle('disabled', off);
   for (const r of document.querySelectorAll('input[name=nOpts]')) r.disabled = off;
 }
 
@@ -1142,15 +1304,16 @@ function initHost() {
       .catch(() => { inp.select(); });
   });
   $('act').addEventListener('click', () => {
-    if (phase === 'revealed') next();
+    if (phase === 'revealed') { const me = selfPart(); if (!othersHere()) next(); else if (me) voteNext(me); }
     else if (['playing', 'grace', 'waiting', 'loading'].includes(phase)) reveal();
   });
+  $('force').addEventListener('click', () => { if (phase === 'revealed') next(); });
   $('replay').addEventListener('click', replayClip);
   $('skip').addEventListener('click', () => { if (phase !== 'over' && phase !== 'idle') { if (audio) audio.pause(); next(); } });
   $('quit').addEventListener('click', quit);
   document.addEventListener('keydown', e => {
     if ($('game').style.display !== 'block' || ['TEXTAREA', 'INPUT', 'SELECT'].includes(e.target.tagName)) return;
-    if (e.code === 'Space') { e.preventDefault(); $('act').click(); }
+    if (e.code === 'Space') { e.preventDefault(); if (!$('act').hidden && !$('act').disabled) $('act').click(); }
     const n = +e.key;
     if (n >= 1 && n <= 8 && phase === 'playing') { const b = $('opts').children[n - 1]; if (b && !b.classList.contains('locked')) b.click(); }
   });
@@ -1161,6 +1324,8 @@ function initHost() {
 // ======================================================================
 let pPeer = null, pConn = null, cur = null, myAns = null, pPhase = 'idle', pGo = 0, goPending = -1, lobby = [], shikiAv = '';
 const pAudio = new Audio();      // one element, unlocked by the Join click (needed on phones)
+// media whose volume follows the volume control (host's current clip, player's clip)
+function playingMedia() { return [audio, pAudio].filter(Boolean); }
 
 function joinMsg(text, err) { $('joinStatus').textContent = text; $('joinStatus').classList.toggle('err', !!err); }
 
@@ -1255,6 +1420,12 @@ function onHostMsg(d) {
   else if (d.t === 'answered') {
     const people = Object.fromEntries(lobby.map(p => [p.key, p]));
     if (pPhase === 'playing' || pPhase === 'locked') renderAnswered((d.keys || []).map(k => people[k]).filter(Boolean));
+  } else if (d.t === 'nextReady') {
+    if (pPhase === 'revealed' && cur && d.i === cur.i) {
+      const people = Object.fromEntries(lobby.map(p => [p.key, p]));
+      const ready = (d.keys || []).map(k => people[k]).filter(Boolean);
+      $('answered').replaceChildren(...(ready.length ? [label('Ready for the next song'), ...ready.map(p => chip(p.avatar, p.nick, 24))] : []));
+    }
   } else if (d.t === 'lock') playerLock(d.i);
   else if (d.t === 'reveal') playerReveal(d);
   else if (d.t === 'end') playerEnd(d);
@@ -1270,6 +1441,7 @@ async function playerRound(d) {
   $('status').textContent = 'Get ready…';
   $('reveal').style.display = 'none';
   $('result').textContent = '';
+  $('pnextRow').hidden = true;
   renderOptions(null);
   renderAnswered([]);
   drawRing(1, d.guess);
@@ -1282,6 +1454,7 @@ async function playerRound(d) {
       await waitEvent(pAudio, 'loadedmetadata');
       pAudio.currentTime = d.start;
       await waitEvent(pAudio, 'seeked', 6000).catch(() => {});
+      if (pAudio.readyState < 3) await waitEvent(pAudio, 'canplay', 6000).catch(() => {});
     } catch (e) { /* play whatever we can */ }
   }
   if (run !== runId) return;
@@ -1310,7 +1483,7 @@ async function playerStart() {
       if (Math.abs(pAudio.currentTime - d.start) > 0.3) pAudio.currentTime = d.start;
       pAudio.volume = 0;
       await pAudio.play();
-      fade(pAudio, 1, 400);
+      fade(pAudio, effVol(), 400);
       a = pAudio;
     } catch (e) {
       $('status').textContent = 'Your browser blocked the sound. Tap anywhere on the page once, it will work from the next song.';
@@ -1320,12 +1493,13 @@ async function playerStart() {
   startCountdown(a, d.start, { clip: d.clip, guess: d.guess }, run, () => playerLock(d.i));
 }
 
+// The answer can be changed until everyone has answered (then the host locks the round).
 function pick(i) {
-  if (pPhase !== 'playing' || myAns != null || !cur) return;
+  if (pPhase !== 'playing' || !cur || i === myAns) return;
   myAns = i;
   try { pConn.send({ t: 'answer', i: cur.i, choice: i, ms: Math.round(performance.now() - pGo) }); } catch (e) { /* ignore */ }
-  renderOptions(cur.opts, { enabled: false, mine: i });
-  $('status').textContent = 'Answer sent. Waiting for the others…';
+  renderOptions(cur.opts, { enabled: true, mine: i, onPick: pick });
+  $('status').textContent = 'Answer sent. You can change it until everyone has answered.';
 }
 
 function playerLock(i) {
@@ -1362,9 +1536,13 @@ function playerReveal(d) {
   $('status').textContent = '';
   drawRing(0, '✓');
   renderScoreList(lobby, !!cur.opts);
+  $('pnext').textContent = d.last ? 'Finish' : 'Next';
+  $('pnext').disabled = false;
+  $('pnextRow').hidden = false;
   const v = $('vid');
   if (cur.video) {
     v.style.display = '';
+    v.volume = effVol();
     const go = () => { if (Math.abs(v.currentTime - cur.start) > 0.5) v.currentTime = cur.start; v.play().catch(() => {}); };
     if (v.readyState >= 1) go(); else v.addEventListener('loadedmetadata', go, { once: true });
   } else {
@@ -1379,6 +1557,7 @@ function playerEnd(d) {
   pAudio.pause();
   $('vid').pause();
   lobby = d.players || lobby;
+  $('pnextRow').hidden = true;
   if (!cur) return;
   $('reveal').style.display = 'none';
   renderOptions(null);
@@ -1411,13 +1590,21 @@ function initPlayer(code) {
   });
   $('joinBtn').addEventListener('click', () => join(code));
   $('myNick').addEventListener('keydown', e => { if (e.key === 'Enter') join(code); });
+  $('pnext').addEventListener('click', () => {
+    if (pPhase !== 'revealed' || !cur) return;
+    try { pConn.send({ t: 'next', i: cur.i }); } catch (e) { /* ignore */ }
+    $('pnext').disabled = true;
+    $('pnext').textContent = 'Waiting for the others…';
+  });
   document.addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space' && pPhase === 'revealed' && !$('pnext').disabled) { e.preventDefault(); $('pnext').click(); }
     const n = +e.key;
     if (n >= 1 && n <= 8 && pPhase === 'playing') { const b = $('opts').children[n - 1]; if (b && !b.classList.contains('locked')) b.click(); }
   });
 }
 
+initVolume();
 if (IS_PLAYER) initPlayer(roomMatch[1]); else initHost();
 
 // A room link pasted into a tab that already has the page open only changes the

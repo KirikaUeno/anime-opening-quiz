@@ -1,4 +1,6 @@
-# Shikimori Opening Quiz: build plan
+# Anime Song Quiz: build plan
+
+(Started as "Shikimori Opening Quiz"; renamed when endings were added. The repository keeps its old name, because renaming it would change the GitHub Pages address.)
 
 A website for a "guess the anime by its opening" game. Players enter their Shikimori profiles (or nicknames). The site finds the anime that all of them have completed, picks random openings from those titles, and plays a 15-second audio clip from each one while a countdown runs. After each clip, it reveals the anime with a few seconds of the actual opening video.
 
@@ -57,7 +59,11 @@ Browser (static site, e.g. GitHub Pages)
 1. For every anime ID, count how many players have it.
 2. Keep IDs with count ≥ *k*. *k* = number of players (strict "watched by all") by default; *k* = 1 gives AMQ-style "watched by anyone".
 3. Optional kind filter (TV only, TV + movies, everything).
-4. Look up themes on AnimeThemes. Keep themes of the selected types (OP by default, ED optional) that have an audio link. Do **not** drop entries marked `nsfw`: the flag is about the video, and dropping them removed 17 of the 204 shared anime in testing. Prefer a non-NSFW version when one exists, and hide the reveal video for NSFW ones unless the host allows it.
+4. Look up themes on AnimeThemes. Keep themes of the selected types that have an audio link, and pick the **cleanest version** of each:
+   - Every video has an `overlap` flag: `NONE` (clean song), `TRANS` (a scene fades in or out at one end) or `OVER` (the song plays over episode scenes, with dialogue on top). **`OVER` versions are never used**: in testing they were about 1 song in 20 (57 endings and 15 openings out of 1465), and players could barely hear the song. If a song only exists as `OVER`, it is left out (36 of 729 songs in the SanaFan + Mpenguin pool); the build log says how many.
+   - `NONE` beats `TRANS`; a non-NSFW video beats an NSFW one; a BD source beats others.
+   - For `TRANS`-only songs the clip starts at least 15 s from either end.
+   - Do **not** drop entries marked `nsfw`: the flag is about the video only. The reveal hides NSFW videos unless the host allows them.
 5. Group by Shikimori `franchise`, so one long franchise doesn't dominate the draw. Each round: pick a random franchise, then a random theme within it. No franchise is repeated until all have been used.
 
 **Round**
@@ -81,7 +87,7 @@ Browser (static site, e.g. GitHub Pages)
 1. **Setup (host):** two columns on wide screens. *Song pool* panel: nicknames, "watched by" buttons (Both/Either, or All n / k of n / Any one), and pill toggles for list statuses, OP/ED and anime kinds, then Build. *Game* panel: sliders for rounds, time to answer and music length (music never longer than the answer time), a switch for answer options with buttons 2–8, and a switch for NSFW videos. Settings are remembered in the browser.
 2. **Players (host):** host's own name, "play music on every device" switch, Create room, room link with Copy, list of joined players.
 3. **Join (player):** opened from the room link; nickname (Shikimori picture loads automatically, or choose your own; "Reset picture" goes back to the Shikimori one), Join. The picture can still be changed after joining; the host passes it on to everyone.
-4. **Game (both):** round counter, countdown ring, answer options, who has answered, score table. Host also has Reveal/Next, Replay, Skip, Back. Keys: Space = reveal/next, 1–8 = pick an option.
+4. **Game (both):** round counter, countdown ring, answer options, who has answered, score table. After the reveal: Next for everyone, "who is ready" pictures. Host also has Reveal, Force next, Replay, Skip (while a song plays), Back. Keys: Space = reveal/next, 1–8 = pick an option. Volume control in the header.
 5. **Reveal (both):** title, theme, song, video; options in green/red with each player's picture on the option they picked; "Correct! +1" for the player.
 6. Still to do: a summary of all rounds with links to the AnimeThemes pages.
 
@@ -93,7 +99,12 @@ GitHub Pages only serves files, so the players' browsers connect **directly to e
 
 - **The host's browser is the game server.** It builds the pool, picks the rounds and options, collects answers and keeps the score. A room's PeerJS id is `aoq-` + a 4-letter code; the link is `…/#room-CODE`.
 - **Answer options:** the correct anime plus *n* − 1 entries (default *n* = 6) from *other* franchises in the shared pool, so every option is a show the players have seen.
-- **Scoring:** 1 point per correct answer. A round ends when every connected player has answered, or when the countdown runs out (plus 0.8 s for answers still on their way).
+- **Similar options (switch, on by default):** wrong options are drawn at random from the franchises most similar to the right answer, so the mood of the song doesn't give the answer away. Similarity = weighted overlap of Shikimori genres/themes (genre 1, theme 0.6, demographic 0.4; "Award Winning" ignored), + 0.1 for the same kind (TV/movie), + up to 0.1 for a close year. From the top ~2.5 × (*n* − 1) franchises, *n* − 1 are picked at random. Example from testing: Mushoku Tensei with Overlord II, Tales of the Abyss and Frieren.
+- **Changing answers:** a player can change their answer until everyone has answered; then the round locks.
+- **Scoring:** 1 point per correct answer. A round ends when every player who was in the room at its start has answered, or when the countdown runs out (plus 0.8 s for answers still on their way).
+- **Next song:** after the reveal everyone presses Next; the next round starts when all have. The host also has **Force next**. Without other players, the host's Next works at once.
+- **Sync:** the host loads its own copy of the song to the start point while the players load theirs, and sends "go" only when everyone (or 8 s) is ready.
+- **Volume:** a control in the header for everyone, remembered per browser; it applies to clips, fades and the reveal video. iPhones ignore page volume.
 - **Audio:** in online mode each device plays the clip itself. The host sends the audio link and start point, waits (up to 8 s) until every player reports "ready", then sends "go". In same-room mode only the host plays the music.
 - **Phones:** the Join click plays a short silent sound, which lets mobile browsers play the clips later.
 
@@ -102,10 +113,10 @@ Messages (JSON):
 | From | Message | Content |
 |---|---|---|
 | player | `hello` | nickname, picture (small data URL or a Shikimori picture link) |
-| player | `ready`, `answer` | round number; option and answer time |
+| player | `ready`, `answer`, `next` | round number; option and answer time (can be sent again to change it); ready for the next song |
 | host | `welcome`, `lobby` | player's key; list of players with pictures and scores |
 | host | `round`, `go`, `lock` | options, audio/video links, start point, timing; start; time is up |
-| host | `answered`, `reveal`, `end` | who has answered; correct option, everyone's picks, title, song, scores; final scores |
+| host | `answered`, `reveal`, `nextReady`, `end` | who has answered; correct option, everyone's picks, title, song, scores, last round?; who pressed Next; final scores |
 
 Limitations:
 - Some strict networks block direct browser connections. The fix is a TURN relay server (free tiers exist, e.g. Metered or Cloudflare); add its address to the `Peer` options.
