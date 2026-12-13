@@ -6,10 +6,10 @@
 <title>Anime Song Quiz</title>
 <style>
 /* Dark "night arcade" look: one pink accent, mint for success, soft panels. */
-:root{color-scheme:dark;--bg:#121019;--panel:#1c1925;--panel2:#15131d;--line:#302b42;--line2:#3d3754;--ink:#f3f0fa;--mute:#a39fb8;--acc:#ff5d8f;--acc-soft:rgba(255,93,143,.16);--ok:#5ee0b0;--bad:#ff6b6b}
+:root{color-scheme:dark;--bg:#121019;--panel:#1c1925;--panel2:#15131d;--line:#302b42;--line2:#3d3754;--ink:#f3f0fa;--mute:#a39fb8;--acc:#ff5d8f;--acc-soft:rgba(255,93,143,.16);--on-acc:#fff;--glow:#2a1f3d;--dim:.55;--ok:#5ee0b0;--bad:#ff6b6b}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:radial-gradient(1200px 500px at 50% -200px,#2a1f3d 0,transparent 70%),var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+body{margin:0;background:radial-gradient(1200px 500px at 50% -200px,var(--glow) 0,transparent 70%),var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
 main{max-width:1120px;margin:0 auto;padding:28px 18px 64px}
 .brand{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:0 0 4px}
 .brand svg{flex:none}
@@ -23,7 +23,7 @@ textarea,input[type=text]{display:block;width:100%;max-width:100%;font:inherit;f
 textarea{resize:vertical;min-height:84px;max-height:320px}
 textarea:hover,input[type=text]:hover{border-color:var(--line2)}
 textarea::placeholder,input::placeholder{color:#6f6886}
-button{font:inherit;font-size:16px;font-weight:600;color:#fff;background:var(--acc);border:0;border-radius:10px;padding:11px 20px;min-height:44px;cursor:pointer;transition:filter .15s,transform .05s}
+button{font:inherit;font-size:16px;font-weight:600;color:var(--on-acc);background:var(--acc);border:0;border-radius:10px;padding:11px 20px;min-height:44px;cursor:pointer;transition:filter .15s,transform .05s}
 button:hover:not(:disabled){filter:brightness(1.08)}
 button:active:not(:disabled){transform:translateY(1px)}
 button.ghost{background:transparent;border:1px solid var(--line2);color:var(--ink)}
@@ -60,7 +60,7 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px soli
 .seg{display:inline-flex;flex-wrap:wrap;gap:3px;padding:3px;background:var(--panel2);border:1px solid var(--line);border-radius:12px}
 .seg span{display:block;min-width:40px;padding:7px 12px;border-radius:9px;text-align:center;color:var(--mute);cursor:pointer;user-select:none;font-variant-numeric:tabular-nums;transition:background .15s,color .15s}
 .seg label:hover span{color:var(--ink)}
-.seg input:checked+span{background:var(--acc);color:#fff;font-weight:600}
+.seg input:checked+span{background:var(--acc);color:var(--on-acc);font-weight:600}
 .seg.disabled{opacity:.4;pointer-events:none}
 /* switch (single checkbox) */
 .switch{display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none}
@@ -81,7 +81,24 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 input[type=range]::-moz-range-track{background:transparent}
 .foot{font-size:13px;color:var(--mute);margin-top:8px}
 /* volume */
-.vol{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 14px 3px 3px}
+.tools{margin-left:auto;display:flex;align-items:center;gap:8px}
+.look{position:relative}
+.look>.iconbtn{background:var(--panel);border:1px solid var(--line);width:42px;height:42px}
+.popover{position:absolute;right:0;top:calc(100% + 8px);z-index:20;width:300px;max-width:calc(100vw - 32px);background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:16px;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+@media (max-width:600px){.popover{position:fixed;left:12px;right:12px;top:72px;width:auto}}
+.swatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.swatch{display:flex;align-items:center;gap:8px;min-height:0;padding:7px 10px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);font-size:13px;font-weight:500}
+.swatch i{width:16px;height:16px;border-radius:50%;flex:none}
+.swatch[aria-checked=true]{border-color:var(--ink)}
+button.small{font-size:14px;padding:7px 14px;min-height:36px}
+.logo-bg{fill:var(--acc)}.logo-bar{fill:var(--on-acc)}
+/* personal background image: fixed layer behind everything, darkened; panels get a frosted look */
+#bgLayer{position:fixed;inset:0;z-index:-1;background:center/cover no-repeat;display:none}
+#bgLayer::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:var(--dim)}
+.has-bg #bgLayer{display:block}
+.has-bg .panel,.has-bg .vol,.has-bg .look>.iconbtn{background:rgba(28,25,37,.8);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.has-bg p.sub,.has-bg #round,.has-bg #status,.has-bg #ansEn,.has-bg #ansSong{text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.vol{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 14px 3px 3px}
 .vol input[type=range]{width:120px;margin:0}
 .iconbtn{display:grid;place-items:center;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;background:transparent;color:var(--ink)}
 .iconbtn:hover:not(:disabled){background:var(--panel2);filter:none}
@@ -134,13 +151,33 @@ body:not(.is-player) .player-only{display:none!important}
 <main>
   <div class="brand">
     <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-      <rect width="34" height="34" rx="10" fill="#ff5d8f"/>
-      <rect x="8" y="13" width="3.5" height="8" rx="1.75" fill="#fff"/>
-      <rect x="13.5" y="9" width="3.5" height="16" rx="1.75" fill="#fff"/>
-      <rect x="19" y="11" width="3.5" height="12" rx="1.75" fill="#fff"/>
-      <rect x="24.5" y="14.5" width="3.5" height="5" rx="1.75" fill="#fff"/>
+      <rect class="logo-bg" width="34" height="34" rx="10"/>
+      <rect x="8" y="13" width="3.5" height="8" rx="1.75" class="logo-bar"/>
+      <rect x="13.5" y="9" width="3.5" height="16" rx="1.75" class="logo-bar"/>
+      <rect x="19" y="11" width="3.5" height="12" rx="1.75" class="logo-bar"/>
+      <rect x="24.5" y="14.5" width="3.5" height="5" rx="1.75" class="logo-bar"/>
     </svg>
     <h1>Anime Song Quiz</h1>
+    <div class="tools">
+    <div class="look">
+      <button id="lookBtn" class="iconbtn" type="button" aria-label="Appearance" aria-expanded="false" aria-controls="lookPanel" title="Appearance">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2z"/>
+          <circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="14.5" cy="7" r="1.2" fill="currentColor"/>
+        </svg>
+      </button>
+      <div id="lookPanel" class="popover" hidden>
+        <span class="glabel">Colours</span>
+        <div class="swatches" id="swatches" role="radiogroup" aria-label="Colour theme"></div>
+        <span class="glabel" style="margin-top:16px">Background image</span>
+        <div class="row left" style="margin-top:0"><button id="bgPick" class="ghost small" type="button">Choose image…</button><button id="bgClear" class="ghost small" type="button" hidden>Remove</button></div>
+        <div class="field" style="margin-top:14px">
+          <div class="ftop"><label for="bgDim">Darken image</label><output id="bgDimOut" for="bgDim"></output></div>
+          <input type="range" id="bgDim" min="0" max="90" step="5" value="55">
+        </div>
+        <p class="hint">Saved only in this browser; other players don't see it. GIFs stay animated.</p>
+      </div>
+    </div>
     <div class="vol" title="Volume">
       <button id="muteBtn" class="iconbtn" type="button" aria-label="Mute">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -150,6 +187,7 @@ body:not(.is-player) .player-only{display:none!important}
         </svg>
       </button>
       <input type="range" id="volume" min="0" max="100" step="1" value="80" aria-label="Volume">
+    </div>
     </div>
   </div>
   <p class="sub host-only">Guess the anime from a short clip of its opening or ending. Songs come only from anime that the players have watched on Shikimori.</p>
@@ -311,6 +349,8 @@ https://shikimori.io/Mpenguin"></textarea>
     </div>
   </section>
   <input type="file" id="avfile" accept="image/*" hidden>
+  <input type="file" id="bgfile" accept="image/*" hidden>
+  <div id="bgLayer" aria-hidden="true"></div>
 </main>
 
 <script>
@@ -405,17 +445,197 @@ function pickImage(cb) { avCallback = cb; $('avfile').value = ''; $('avfile').cl
 $('avfile').addEventListener('change', async () => {
   const f = $('avfile').files[0];
   if (!f || !avCallback) return;
+  const cb = avCallback;
+  if (f.type === 'image/gif') {
+    if (f.size > 20 * 1024 * 1024) { alertLine('That GIF is too big (over 20 MB).'); return; }
+    alertLine('Preparing the animated picture…');
+    try { cb(await shrinkGif(f)); alertLine(''); return; }
+    catch (e) { alertLine('Could not keep the animation; using the first frame.'); }
+  }
   try {
     const bmp = await createImageBitmap(f);
     const s = Math.min(bmp.width, bmp.height), c = document.createElement('canvas');
     c.width = c.height = 128;
     c.getContext('2d').drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, 128, 128);
-    avCallback(c.toDataURL('image/jpeg', 0.85));
+    cb(c.toDataURL('image/jpeg', 0.85));
   } catch (e) {
     alertLine('Could not read that image.');
   }
 });
-function alertLine(msg) { (IS_PLAYER ? joinMsg : m => log(m, true))(msg); }
+
+// Animated GIF -> animated square GIF of 128 px (smaller if needed to stay under ~400 KB).
+// Browsers can't save animations from a canvas, so a small decoder and encoder are loaded
+// from jsDelivr the first time someone picks a GIF.
+const GIF_LIBS = ['https://cdn.jsdelivr.net/npm/gifenc@1.0.3/+esm', 'https://cdn.jsdelivr.net/npm/gifuct-js@2.1.2/+esm'];
+async function shrinkGif(file) {
+  const [enc, dec] = await Promise.all(GIF_LIBS.map(u => import(u)));
+  const gif = dec.parseGIF(await file.arrayBuffer());
+  const frames = dec.decompressFrames(gif, true);
+  if (!frames.length) throw new Error('no frames');
+  const W = gif.lsd.width, H = gif.lsd.height, side = Math.min(W, H), sx = (W - side) / 2, sy = (H - side) / 2;
+  const step = Math.ceil(frames.length / 60);   // at most ~60 frames: keep every step-th, adding up delays
+  const full = document.createElement('canvas'); full.width = W; full.height = H;
+  const fx = full.getContext('2d', { willReadFrequently: true });
+  const patch = document.createElement('canvas'), px = patch.getContext('2d');
+  for (const size of [128, 96, 72]) {
+    fx.clearRect(0, 0, W, H);
+    const out = document.createElement('canvas'); out.width = out.height = size;
+    const ox = out.getContext('2d', { willReadFrequently: true });
+    const g = enc.GIFEncoder();
+    let delay = 0;
+    frames.forEach((f, i) => {
+      // GIF frames are patches drawn over the previous picture; follow each frame's disposal rule
+      const keep = f.disposalType === 3 ? fx.getImageData(0, 0, W, H) : null;
+      const { width, height, top, left } = f.dims;
+      patch.width = width; patch.height = height;
+      px.putImageData(new ImageData(f.patch, width, height), 0, 0);
+      fx.drawImage(patch, left, top);
+      delay += f.delay || 100;
+      if (i % step === step - 1 || i === frames.length - 1) {
+        ox.fillStyle = '#15131c';
+        ox.fillRect(0, 0, size, size);
+        ox.drawImage(full, sx, sy, side, side, 0, 0, size, size);
+        const rgba = ox.getImageData(0, 0, size, size).data;
+        const palette = enc.quantize(rgba, 128);
+        g.writeFrame(enc.applyPalette(rgba, palette), size, size, { palette, delay: Math.max(20, delay) });
+        delay = 0;
+      }
+      if (f.disposalType === 2) fx.clearRect(left, top, width, height);
+      else if (keep) fx.putImageData(keep, 0, 0);
+    });
+    g.finish();
+    const bytes = g.bytes();
+    if (bytes.length <= 400 * 1024 || size === 72) return 'data:image/gif;base64,' + toBase64(bytes);
+  }
+}
+function toBase64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+// ---------- messages between browsers ----------
+// PeerJS refuses JSON messages over ~16 KB (in bytes; it fails silently for the receiver), so
+// longer messages (pictures) are cut into pieces and put back together on the other side.
+const MAX_BYTES = 15000, PIECE = 3500;   // 3500 characters stay under the limit even at 4 bytes each
+const utf8 = new TextEncoder();
+function sendMsg(conn, msg) {
+  if (!conn || !conn.open) return;
+  try {
+    const text = JSON.stringify(msg);
+    if (utf8.encode(text).length <= MAX_BYTES) { conn.send(msg); return; }
+    const id = Math.random().toString(36).slice(2), n = Math.ceil(text.length / PIECE);
+    for (let i = 0; i < n; i++) conn.send({ t: 'piece', id, i, n, s: text.slice(i * PIECE, (i + 1) * PIECE) });
+  } catch (e) { /* connection closing */ }
+}
+const inbox = new Map();
+function joinPieces(d) { // returns the whole message once its last piece has arrived
+  if (typeof d.id !== 'string' || !(d.n > 0) || d.n > 1000) return null;
+  let b = inbox.get(d.id);
+  if (!b) inbox.set(d.id, b = { got: 0, parts: [] });
+  if (b.parts[d.i] == null) { b.parts[d.i] = String(d.s); b.got++; }
+  if (b.got < d.n) return null;
+  inbox.delete(d.id);
+  try { return JSON.parse(b.parts.join('')); } catch (e) { return null; }
+}
+
+// ---------- appearance (this browser only) ----------
+const THEMES = {
+  sakura: { name: 'Sakura', acc: '#ff5d8f', on: '#ffffff', glow: '#2a1f3d' },
+  sky: { name: 'Sky', acc: '#4da3ff', on: '#ffffff', glow: '#16284a' },
+  violet: { name: 'Violet', acc: '#a07cff', on: '#ffffff', glow: '#271d4a' },
+  amber: { name: 'Amber', acc: '#ffb02e', on: '#221500', glow: '#3a2a12' },
+  cyan: { name: 'Cyan', acc: '#2ec5e0', on: '#04212a', glow: '#11303a' },
+  silver: { name: 'Silver', acc: '#cfcadf', on: '#15131c', glow: '#25232e' }
+};
+function applyTheme(id) {
+  const t = THEMES[id] || THEMES.sakura, r = document.documentElement.style;
+  const n = parseInt(t.acc.slice(1), 16);
+  r.setProperty('--acc', t.acc);
+  r.setProperty('--acc-soft', `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},.16)`);
+  r.setProperty('--on-acc', t.on);
+  r.setProperty('--glow', t.glow);
+  for (const b of $('swatches').children) b.setAttribute('aria-checked', String(b.dataset.id === id));
+}
+
+// The background image is kept in IndexedDB (too big for localStorage).
+const idb = {
+  open() {
+    return this.db || (this.db = new Promise((res, rej) => {
+      const r = indexedDB.open('opquiz', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    }));
+  },
+  async run(mode, fn) {
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const t = db.transaction('kv', mode), req = fn(t.objectStore('kv'));
+      t.oncomplete = () => res(req && req.result);
+      t.onerror = () => rej(t.error);
+    });
+  },
+  get(k) { return this.run('readonly', s => s.get(k)); },
+  set(k, v) { return this.run('readwrite', s => s.put(v, k)); },
+  del(k) { return this.run('readwrite', s => s.delete(k)); }
+};
+let bgUrl = null;
+function showBackground(blob) {
+  if (bgUrl) URL.revokeObjectURL(bgUrl);
+  bgUrl = blob ? URL.createObjectURL(blob) : null;
+  $('bgLayer').style.backgroundImage = bgUrl ? `url("${bgUrl}")` : '';
+  document.documentElement.classList.toggle('has-bg', !!bgUrl);
+  $('bgClear').hidden = !bgUrl;
+}
+async function setBackground(file) {
+  let blob = file;
+  // GIFs are kept as they are (to stay animated); other images are shrunk to at most 2560 px
+  if (file.type !== 'image/gif' || file.size > 15 * 1024 * 1024) {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 2560 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88));
+  }
+  try { await idb.set('background', blob); } catch (e) { /* shown for this visit only */ }
+  showBackground(blob);
+}
+function setDim(v) {
+  document.documentElement.style.setProperty('--dim', String(v / 100));
+  $('bgDim').value = v;
+  $('bgDimOut').textContent = v + '%';
+  fillRange($('bgDim'));
+}
+function initAppearance() {
+  $('swatches').replaceChildren(...Object.entries(THEMES).map(([id, t]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'swatch'; b.dataset.id = id;
+    b.setAttribute('role', 'radio');
+    const dot = document.createElement('i'); dot.style.background = t.acc;
+    b.append(dot, t.name);
+    b.addEventListener('click', () => { store.set('opquiz.theme', id); applyTheme(id); });
+    return b;
+  }));
+  applyTheme(store.get('opquiz.theme') || 'sakura');
+  setDim(+(store.get('opquiz.dim') ?? 55));
+  $('bgDim').addEventListener('input', () => { setDim(+$('bgDim').value); store.set('opquiz.dim', $('bgDim').value); });
+  $('bgPick').addEventListener('click', () => { $('bgfile').value = ''; $('bgfile').click(); });
+  $('bgfile').addEventListener('change', () => { const f = $('bgfile').files[0]; if (f) setBackground(f).catch(() => {}); });
+  $('bgClear').addEventListener('click', () => { idb.del('background').catch(() => {}); showBackground(null); });
+  idb.get('background').then(b => { if (b) showBackground(b); }).catch(() => {});
+  const close = () => { $('lookPanel').hidden = true; $('lookBtn').setAttribute('aria-expanded', 'false'); };
+  $('lookBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    const open = $('lookPanel').hidden;
+    $('lookPanel').hidden = !open;
+    $('lookBtn').setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', e => { if (!$('lookPanel').hidden && !e.target.closest('.look')) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+}
+function alertLine(msg) { if (IS_PLAYER) joinMsg(msg); else if (msg) log(msg, true); }
 
 async function fetchProfile(nick) {
   const r = await fetch(`${SHIKI}/api/users/${encodeURIComponent(nick)}?is_nickname=1`);
@@ -590,7 +810,7 @@ function renderPlayers() {
 function avatarChanged(nick) {
   renderPlayers();
   const p = parts.get(nick.toLowerCase());
-  if (p && p.self) { const pool = players.find(x => x.nick === nick); p.avatar = avatarOf(nick, pool && pool.shiki); sendLobby(); }
+  if (p && p.self) { const pool = players.find(x => x.nick === nick); p.avatar = avatarOf(nick, pool && pool.shiki); sendPic(p); sendLobby(); }
 }
 
 async function fetchList(nick, statuses) {
@@ -811,19 +1031,27 @@ function ensureSelf() {
   }
   if ($('roomMsg').classList.contains('err')) $('roomMsg').textContent = '';
   parts.set(key, { key, nick: pool ? pool.nick : n, avatar: avatarOf(n, pool && pool.shiki), score: 0, conn: null, answer: null, ms: null, ready: true, online: true, self: true });
+  sendPic(parts.get(key));
   if (!pool && !store.get(AV_KEY(n))) { // host's name is not in the song pool: look up their Shikimori picture
     fetchProfile(n).then(p => {
       const s = parts.get(key);
-      if (s && s.self && p.shiki) { s.avatar = p.shiki; sendLobby(); }
+      if (s && s.self && p.shiki) { s.avatar = p.shiki; sendPic(s); sendLobby(); }
     }).catch(() => { /* not a Shikimori user */ });
   }
 }
-const lobbyList = () => [...parts.values()].map(p => ({ key: p.key, nick: p.nick, avatar: p.avatar, score: p.score, online: p.online }));
+// Player lists sent over the network carry no pictures: each picture is sent once, in its own
+// "pic" message, when someone joins or changes it (animated ones can be a few hundred KB).
+const lobbyList = withPics => [...parts.values()].map(p => ({ key: p.key, nick: p.nick, score: p.score, online: p.online, ...(withPics ? { avatar: p.avatar } : {}) }));
+function sendPic(p, conn) {
+  if (!room || !p) return;
+  const m = { t: 'pic', key: p.key, avatar: p.avatar || '' };
+  if (conn) sendMsg(conn, m); else broadcast(m);
+}
 const peopleMap = () => Object.fromEntries([...parts.values()].map(p => [p.key, { nick: p.nick, avatar: p.avatar }]));
 
 function broadcast(msg) {
   if (!room) return;
-  for (const { conn } of room.conns.values()) if (conn.open) { try { conn.send(msg); } catch (e) { /* ignore */ } }
+  for (const { conn } of room.conns.values()) sendMsg(conn, msg);
 }
 function sendLobby() {
   $('roomPlayers').replaceChildren(...(parts.size ? [label('In the game')] : []), ...[...parts.values()].map(p => {
@@ -834,7 +1062,7 @@ function sendLobby() {
   broadcast({ t: 'lobby', players: lobbyList() });
   renderScores();
 }
-function renderScores() { renderScoreList(lobbyList(), !!(cfg && cfg.mc) && $('game').style.display === 'block'); }
+function renderScores() { renderScoreList(lobbyList(true), !!(cfg && cfg.mc) && $('game').style.display === 'block'); }
 
 async function createRoom() {
   $('mkRoom').disabled = true;
@@ -866,6 +1094,7 @@ async function createRoom() {
 }
 
 function onPlayerMsg(conn, d) {
+  if (d && d.t === 'piece') d = joinPieces(d);
   if (!d || typeof d !== 'object') return;
   if (d.t === 'hello') {
     let nick = String(d.nick || '').trim().slice(0, 40) || 'Player';
@@ -879,7 +1108,9 @@ function onPlayerMsg(conn, d) {
     const prev = parts.get(key);
     parts.set(key, { key, nick, avatar: cleanAvatar(d.avatar, nick), score: prev ? prev.score : 0, conn, answer: null, ms: null, ready: false, online: true, self: false });
     room.conns.set(conn.peer, { conn, key });
-    try { conn.send({ t: 'welcome', key, nick }); } catch (e) { /* ignore */ }
+    sendMsg(conn, { t: 'welcome', key, nick });
+    for (const x of parts.values()) if (x.key !== key) sendPic(x, conn);   // everyone's picture to the newcomer
+    sendPic(parts.get(key));                                              // the newcomer's picture to everyone
     sendLobby();
     return;
   }
@@ -888,15 +1119,15 @@ function onPlayerMsg(conn, d) {
   if (!p) return;
   if (d.t === 'ready' && d.i === idx) { p.ready = true; checkReady(); }
   if (d.t === 'answer' && d.i === idx) recordAnswer(p, d.choice, d.ms);
-  if (d.t === 'avatar') { p.avatar = cleanAvatar(d.avatar, p.nick); sendLobby(); }
+  if (d.t === 'avatar') { p.avatar = cleanAvatar(d.avatar, p.nick); sendPic(p); sendLobby(); }
   if (d.t === 'next' && d.i === idx) voteNext(p);
 }
 
-// Accept only pictures sent as small images or Shikimori avatar links; otherwise use the
-// pool player's picture (if this nickname is in the song pool) or none.
+// Accept only pictures sent as images (animated GIFs up to ~600 KB) or Shikimori avatar links;
+// otherwise use the pool player's picture (if this nickname is in the song pool) or none.
 function cleanAvatar(av, nick) {
-  const ok = typeof av === 'string' && av.length < 60000 &&
-    /^(data:image\/(jpeg|png|webp);base64,|https:\/\/shikimori\.(io|one)\/)/.test(av);
+  const ok = typeof av === 'string' && av.length < 850000 &&
+    /^(data:image\/(jpeg|png|webp|gif);base64,|https:\/\/shikimori\.(io|one)\/)/.test(av);
   if (ok) return av;
   const pool = players.find(p => p.nick.toLowerCase() === nick.toLowerCase());
   return pool ? avatarOf(pool.nick, pool.shiki) : '';
@@ -1358,7 +1589,7 @@ async function refreshMyAvatar() {
   }
   if (!own && shikiAv && $('myNick').value.trim() === n) $('myAv').src = shikiAv;
   // already in a room: tell the host, so everyone sees the new picture
-  if (me && pConn && pConn.open) { try { pConn.send({ t: 'avatar', avatar: myAvatar() }); } catch (e) { /* ignore */ } }
+  if (me && pConn && pConn.open) sendMsg(pConn, { t: 'avatar', avatar: myAvatar() });
 }
 
 function renderLobby() {
@@ -1393,7 +1624,7 @@ async function join(code) {
   pConn = pPeer.connect(ROOM_PREFIX + code, { serialization: 'json', reliable: true });
   pConn.on('open', () => {
     clearTimeout(fail);
-    pConn.send({ t: 'hello', nick, avatar: myAvatar() });
+    sendMsg(pConn, { t: 'hello', nick, avatar: myAvatar() });
   });
   pConn.on('data', onHostMsg);
   pConn.on('close', () => {
@@ -1404,15 +1635,26 @@ async function join(code) {
   });
 }
 
+const pics = new Map();   // key -> picture, from the host's "pic" messages
+const withPics = list => (list || []).map(p => ({ ...p, avatar: pics.get(p.key) || '' }));
+
 function onHostMsg(d) {
+  if (d && d.t === 'piece') d = joinPieces(d);
   if (!d || typeof d !== 'object') return;
+  if (d.t === 'pic') {
+    pics.set(String(d.key), typeof d.avatar === 'string' ? d.avatar : '');
+    lobby = withPics(lobby);
+    renderLobby();
+    if (cur && $('scores').children.length) renderScoreList(lobby, !!cur.opts);
+    return;
+  }
   if (d.t === 'welcome') {
     me = { key: d.key, nick: d.nick };
     $('joinForm').hidden = true;   // the picture stays changeable while waiting
     $('joinRow').hidden = true;
     joinMsg(`You're in as ${d.nick}. Waiting for the host to start…`);
   } else if (d.t === 'lobby') {
-    lobby = d.players || [];
+    lobby = withPics(d.players);
     renderLobby();
     if (cur) renderScoreList(lobby, !!cur.opts);
   } else if (d.t === 'round') playerRound(d);
@@ -1467,7 +1709,7 @@ async function playerRound(d) {
     v.removeAttribute('src'); v.load();
   }
   pPhase = 'ready';
-  try { pConn.send({ t: 'ready', i: d.i }); } catch (e) { /* ignore */ }
+  sendMsg(pConn, { t: 'ready', i: d.i });
   if (goPending === d.i) playerStart();
 }
 
@@ -1497,7 +1739,7 @@ async function playerStart() {
 function pick(i) {
   if (pPhase !== 'playing' || !cur || i === myAns) return;
   myAns = i;
-  try { pConn.send({ t: 'answer', i: cur.i, choice: i, ms: Math.round(performance.now() - pGo) }); } catch (e) { /* ignore */ }
+  sendMsg(pConn, { t: 'answer', i: cur.i, choice: i, ms: Math.round(performance.now() - pGo) });
   renderOptions(cur.opts, { enabled: true, mine: i, onPick: pick });
   $('status').textContent = 'Answer sent. You can change it until everyone has answered.';
 }
@@ -1517,7 +1759,7 @@ function playerReveal(d) {
   runId++;
   pPhase = 'revealed';
   pAudio.pause();
-  lobby = d.players || lobby;
+  lobby = d.players ? withPics(d.players) : lobby;
   const people = Object.fromEntries(lobby.map(p => [p.key, p]));
   if (cur.opts) renderOptions(cur.opts, { enabled: false, mine: myAns, correct: d.correct, picks: d.picks, people });
   renderAnswered([]);
@@ -1556,7 +1798,7 @@ function playerEnd(d) {
   pPhase = 'idle';
   pAudio.pause();
   $('vid').pause();
-  lobby = d.players || lobby;
+  lobby = d.players ? withPics(d.players) : lobby;
   $('pnextRow').hidden = true;
   if (!cur) return;
   $('reveal').style.display = 'none';
@@ -1592,7 +1834,7 @@ function initPlayer(code) {
   $('myNick').addEventListener('keydown', e => { if (e.key === 'Enter') join(code); });
   $('pnext').addEventListener('click', () => {
     if (pPhase !== 'revealed' || !cur) return;
-    try { pConn.send({ t: 'next', i: cur.i }); } catch (e) { /* ignore */ }
+    sendMsg(pConn, { t: 'next', i: cur.i });
     $('pnext').disabled = true;
     $('pnext').textContent = 'Waiting for the others…';
   });
@@ -1605,6 +1847,7 @@ function initPlayer(code) {
 }
 
 initVolume();
+initAppearance();
 if (IS_PLAYER) initPlayer(roomMatch[1]); else initHost();
 
 // A room link pasted into a tab that already has the page open only changes the

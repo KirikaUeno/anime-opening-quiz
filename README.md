@@ -18,7 +18,7 @@ The host's page runs the game, so it has to stay open. Without a room, the game 
 
 If everyone is in one room, turn off **Music on every player's device**: the music then plays only on the host's screen, and the phones are just answer buttons.
 
-Everyone has a volume control in the top right corner (on iPhones, use the phone's own volume buttons).
+Everyone has a volume control in the top right corner (on iPhones, use the phone's own volume buttons). Next to it, the palette button changes the colour theme (six presets) and sets a background image, GIF included. These are personal: saved only in that browser, not shown to other players.
 
 ## Settings
 
@@ -27,7 +27,7 @@ Everyone has a volume control in the top right corner (on iPhones, use the phone
 - **Answer options** — whether players choose from options at all, and how many (6 by default)
 - **Similar options** — wrong options share genres with the right anime, so the mood of the song doesn't give the answer away (on by default)
 - Which list statuses count, openings and/or endings, TV / movies / OVA (by default everything is on)
-- Player pictures come from Shikimori; click one to use your own image (saved in that browser only), and **Reset picture** to go back
+- Player pictures come from Shikimori; click one to use your own image (saved in that browser only), and **Reset picture** to go back. Animated GIFs stay animated (shrunk to 128×128)
 
 ## How it works
 

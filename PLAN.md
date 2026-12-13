@@ -105,6 +105,9 @@ GitHub Pages only serves files, so the players' browsers connect **directly to e
 - **Next song:** after the reveal everyone presses Next; the next round starts when all have. The host also has **Force next**. Without other players, the host's Next works at once.
 - **Sync:** the host loads its own copy of the song to the start point while the players load theirs, and sends "go" only when everyone (or 8 s) is ready.
 - **Volume:** a control in the header for everyone, remembered per browser; it applies to clips, fades and the reveal video. iPhones ignore page volume.
+- **Pictures over the network:** PeerJS's JSON mode refuses messages over ~16 KB (and the receiver never hears about it), so every message is sent through `sendMsg`, which cuts long ones into 3500-character pieces that the other side joins back. Player lists carry no pictures; each picture travels once, in its own `pic` message, when someone joins or changes it. (Before this, lists with two or three custom pictures could silently go missing.)
+- **Animated avatars:** GIFs are decoded (gifuct-js) and re-encoded (gifenc) as a 128×128 animated GIF of at most ~60 frames and ~400 KB, keeping the total length; the two libraries load from jsDelivr only when someone picks a GIF. Other images become a 128×128 JPEG.
+- **Appearance (per browser):** six colour themes (accent, text-on-accent and background glow; Amber, Cyan and Silver use dark text on buttons) and a background image kept in IndexedDB (GIFs as they are, other images shrunk to 2560 px), with a "darken" slider; panels get a frosted look over the image.
 - **Audio:** in online mode each device plays the clip itself. The host sends the audio link and start point, waits (up to 8 s) until every player reports "ready", then sends "go". In same-room mode only the host plays the music.
 - **Phones:** the Join click plays a short silent sound, which lets mobile browsers play the clips later.
 
@@ -116,6 +119,8 @@ Messages (JSON):
 | player | `ready`, `answer`, `next` | round number; option and answer time (can be sent again to change it); ready for the next song |
 | host | `welcome`, `lobby` | player's key; list of players with pictures and scores |
 | host | `round`, `go`, `lock` | options, audio/video links, start point, timing; start; time is up |
+| host | `pic` | one player's picture (sent once per join or change) |
+| both | `piece` | a part of a long message (id, number, count, text) |
 | host | `answered`, `reveal`, `nextReady`, `end` | who has answered; correct option, everyone's picks, title, song, scores, last round?; who pressed Next; final scores |
 
 Limitations:
