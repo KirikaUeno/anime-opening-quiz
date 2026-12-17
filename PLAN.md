@@ -88,7 +88,7 @@ Browser (static site, e.g. GitHub Pages)
 2. **Players (host):** host's own name, "play music on every device" switch, Create room, room link with Copy, list of joined players.
 3. **Join (player):** opened from the room link; nickname (Shikimori picture loads automatically, or choose your own; "Reset picture" goes back to the Shikimori one), Join. The picture can still be changed after joining; the host passes it on to everyone.
 4. **Game (both):** round counter, countdown ring, answer options, who has answered, score table. After the reveal: Next for everyone, "who is ready" pictures. Host also has Reveal, Force next, Replay, Skip (while a song plays), Back. Keys: Space = reveal/next, 1–8 = pick an option. Volume control in the header.
-5. **Reveal (both):** title, theme, song, video; options in green/red with each player's picture on the option they picked; "Correct! +1" for the player.
+5. **Reveal (both):** title, theme, song, video, "watched by" (who has the anime on their list, with pictures); options in green/red with each player's picture on the option they picked; "Correct! +1" for the player.
 6. Still to do: a summary of all rounds with links to the AnimeThemes pages.
 
 ---

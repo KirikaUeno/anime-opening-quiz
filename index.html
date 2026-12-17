@@ -335,7 +335,7 @@ https://shikimori.io/Mpenguin"></textarea>
       <div id="ansEn"></div>
       <div id="ansSong"></div>
       <div id="result" class="player-only"></div>
-      <div id="ansWho" class="chips center host-only"></div>
+      <div id="ansWho" class="chips center"></div>
       <div id="ansNote"></div>
     </div>
     <div id="scores" class="chips center"></div>
@@ -954,6 +954,13 @@ async function build() {
     $('stats').replaceChildren(...stat.map(([l, v]) => { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = v; d.append(b, l); return d; }));
     log(`Ready. ${shared.length - items.length} of these anime have no usable song on AnimeThemes.`);
     if (droppedOver) log(`Left out ${droppedOver} songs that exist only in versions with episode dialogue over them.`);
+    // room players without a picture who are in the song pool get their Shikimori picture
+    for (const p of parts.values()) {
+      if (p.self || p.avatar) continue;
+      const pool = players.find(x => x.nick.toLowerCase() === p.key);
+      if (pool) { p.avatar = avatarOf(pool.nick, pool.shiki); sendPic(p); }
+    }
+    sendLobby();
     // fill in the host's name with the first pool player, unless a player in the room already uses it
     if (!$('hostNick').value && players[0] && !(parts.get(players[0].nick.toLowerCase()) || { self: true }).conn) {
       $('hostNick').value = players[0].nick; ensureSelf(); sendLobby();
@@ -1123,11 +1130,12 @@ function onPlayerMsg(conn, d) {
   if (d.t === 'next' && d.i === idx) voteNext(p);
 }
 
-// Accept only pictures sent as images (animated GIFs up to ~600 KB) or Shikimori avatar links;
+// Accept only pictures sent as images (animated GIFs up to ~600 KB) or Shikimori avatar links
+// (shikimori.io/.one, and img.shikiimg.com, where Shikimori now keeps its pictures);
 // otherwise use the pool player's picture (if this nickname is in the song pool) or none.
 function cleanAvatar(av, nick) {
   const ok = typeof av === 'string' && av.length < 850000 &&
-    /^(data:image\/(jpeg|png|webp|gif);base64,|https:\/\/shikimori\.(io|one)\/)/.test(av);
+    /^(data:image\/(jpeg|png|webp|gif);base64,|https:\/\/([a-z0-9-]+\.)*(shikimori\.(io|one)|shikiimg\.com)\/)/.test(av);
   if (ok) return av;
   const pool = players.find(p => p.nick.toLowerCase() === nick.toLowerCase());
   return pool ? avatarOf(pool.nick, pool.shiki) : '';
@@ -1343,7 +1351,8 @@ function reveal() {
   }
   renderScores();
   for (const p of parts.values()) p.next = false;
-  broadcast({ t: 'reveal', i: idx, correct: cfg.mc ? r.correct : null, picks, ru: $('ansRu').textContent, ro: it.romaji, en: it.en, song, players: lobbyList(), last: idx + 1 >= rounds.length });
+  const who = [...it.who].map(n => { const p = players.find(x => x.nick === n); return { nick: n, shiki: (p && p.shiki) || '' }; });
+  broadcast({ t: 'reveal', i: idx, correct: cfg.mc ? r.correct : null, picks, ru: $('ansRu').textContent, ro: it.romaji, en: it.en, song, who, players: lobbyList(), last: idx + 1 >= rounds.length });
   updateNextUI();
   preloadNext();
 }
@@ -1766,6 +1775,8 @@ function playerReveal(d) {
   $('ansRu').textContent = d.ru;
   $('ansEn').textContent = d.ro + (d.en && d.en !== d.ro ? ` · ${d.en}` : '');
   $('ansSong').textContent = d.song;
+  const who = Array.isArray(d.who) ? d.who : [];
+  $('ansWho').replaceChildren(...(who.length ? [label('Watched by'), ...who.map(w => chip(pics.get(String(w.nick).toLowerCase()) || w.shiki || '', String(w.nick), 28))] : []));
   const res = $('result');
   res.className = '';
   if (cur.opts) {
